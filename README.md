@@ -124,7 +124,8 @@ The formats added from MegaconvertGS give the same pixels as MegaconvertGS:
 pixels by its test suites) and compares every pixel, and `Tests/crosscheck/a2save.py`
 compares the Apple II saves with MegaconvertGS's model of them byte for byte.
 
-Save: $C0/0, $C0/1, $C0/2, $C1, Finder icon files (new or added to), rIcon resources (new
+Save: $C0/0, $C0/1, $C0/2, $C1, "3200 color" ($C1/2, each line's colour table), DreamGrafix ($C0/8005,
+LZW: 256 colours, or 3200 for a picture with a table for every line), Finder icon files (new or added to), rIcon resources (new
 resource file or added to one), hex data, GIF, PNG, TIFF; from MegaconvertGS: BMP, and Apple
 II HiRes, Double HiRes (colour or black & white), LoRes and Double LoRes screens, plain or
 packed, dithered in the Apple II colours (error diffusion, a pattern or none; filling the

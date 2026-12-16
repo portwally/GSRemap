@@ -16,6 +16,34 @@ public enum IIgsFormats {
         return try SHRFormats.load3200(raw).toTrueColor()
     }
 
+    /// LZW of a 256 color screen (the $C1 layout and 512 spare bytes, 33280 bytes) or, for a
+    /// picture with a palette for every line, of a "3200 color" one (the pixels, each line's
+    /// table last colour first and 512 spare bytes, 38912 bytes), then DreamGrafix's trailer:
+    /// the kind (0 or 1), 200, 320 and "DreamWorld". Palettes no line uses are left 0.
+    public static func saveDreamGrafix(_ screen: ScreenImage) throws -> [UInt8] {
+        try SHRFormats.check320Screen(screen, "DreamGrafix")
+        let lines = min(200, screen.height)
+        var raw = (0..<200).flatMap { SHRFormats.screenRow(screen, $0) }
+        let is3200 = screen.palettes.count > 16
+        if is3200 {
+            raw += (0..<200).flatMap { SHRFormats.reversedTable(screen, $0) }
+        } else {
+            raw += (0..<256).map { $0 < lines ? screen.scbs[$0] : 0 }
+            var tables = [UInt8](repeating: 0, count: 512)
+            for y in 0..<lines {
+                let p = Int(screen.scbs[y] & 0x0F)
+                let table = screen.palettes[screen.paletteIndex(line: y)]
+                for c in 0..<16 {
+                    tables[p * 32 + c * 2] = UInt8(table[c] & 0xFF)
+                    tables[p * 32 + c * 2 + 1] = UInt8(table[c] >> 8)
+                }
+            }
+            raw += tables
+        }
+        raw += [UInt8](repeating: 0, count: 512)
+        return LZW.encode(raw) + [is3200 ? 1 : 0, 0, 200, 0, 0x40, 0x01, 10] + Array("DreamWorld".utf8)
+    }
+
     // MARK: "3200 color" compressed ($C0/$3200), original loader at 05/5DD0
 
     /// Seven header bytes (the last two give the packed size of the colour tables),

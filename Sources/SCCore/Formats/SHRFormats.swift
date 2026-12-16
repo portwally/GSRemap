@@ -82,6 +82,36 @@ public enum SHRFormats {
         return screen
     }
 
+    /// The checks the "3200 color" and DreamGrafix saves share: 320 mode on every line, and
+    /// at most one screen (a smaller picture goes at the top left, on black).
+    static func check320Screen(_ screen: ScreenImage, _ format: String) throws {
+        guard !screen.is640, screen.scbs.prefix(screen.height).allSatisfy({ $0 & 0x80 == 0 }),
+              screen.width <= 320, screen.height <= 200 else {
+            throw FormatError.unsupported("\(format) holds a 320 x 200 picture in 320 mode. Remap it to 320 mode, one screen at most, first.")
+        }
+    }
+
+    /// The 320 pixels of line y as 160 bytes (0 past the picture).
+    static func screenRow(_ screen: ScreenImage, _ y: Int) -> [UInt8] {
+        guard y < screen.height else { return [UInt8](repeating: 0, count: 160) }
+        let row = screen.packedRow(y)
+        return row + [UInt8](repeating: 0, count: 160 - row.count)
+    }
+
+    /// Line y's 16 colours as 32 bytes, stored last colour first (0 past the picture).
+    static func reversedTable(_ screen: ScreenImage, _ y: Int) -> [UInt8] {
+        guard y < screen.height else { return [UInt8](repeating: 0, count: 32) }
+        let table = screen.palettes[screen.paletteIndex(line: y)]
+        return table.reversed().flatMap { [UInt8($0 & 0xFF), UInt8($0 >> 8)] }
+    }
+
+    /// The 38400 bytes: the pixels, then each line's colour table, last colour first. Each
+    /// line keeps the colours of its own palette.
+    public static func save3200(_ screen: ScreenImage) throws -> [UInt8] {
+        try check320Screen(screen, "A \"3200 color\" picture")
+        return (0..<200).flatMap { screenRow(screen, $0) } + (0..<200).flatMap { reversedTable(screen, $0) }
+    }
+
     // MARK: $C0/0001 — PackBytes screen
 
     public static func loadPacked(_ d: [UInt8]) throws -> ScreenImage {

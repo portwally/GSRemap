@@ -271,6 +271,8 @@ public enum FormatRegistry {
         raw("macpaint", "MacPaint", ".mac") { try OtherSaves.macPaint($0) },
         raw("pcx", "PC Paintbrush (.PCX)", ".pcx") { try OtherSaves.pcx($0) },
         raw("ppm", "Portable Pixmap (.PPM)", ".ppm") { try OtherSaves.ppm($0) },
+        raw("3200", "$C1,2 \"3200 color\" picture", "#C10002") { try SHRFormats.save3200($0) },
+        raw("dg", "$C0,8005 DreamGrafix", "#C08005") { try IIgsFormats.saveDreamGrafix($0) },
     ]
 
     /// An Amstrad CPC screen (.SCR) and its colours in OCP Art Studio's .PAL file beside it.
