@@ -78,7 +78,9 @@ final class IIgsSaveTests: XCTestCase {
         let raw = LZW.decode(Array(file.dropLast(17)), limit: 40000)
         XCTAssertEqual(raw.count, 38912)
         XCTAssertEqual(Array(raw.prefix(38400)), try SHRFormats.save3200(s))
-        XCTAssertEqual(try IIgsFormats.loadDreamGrafix3200(file).rgb, s.toTrueColor().rgb)
+        let back = try IIgsFormats.loadDreamGrafix3200(file)
+        XCTAssertEqual(back.palettes, s.palettes)
+        XCTAssertEqual(back.pixels, s.pixels)
     }
 
     func testListedInSaveFormats() {

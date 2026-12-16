@@ -10,10 +10,11 @@ public enum IIgsFormats {
         return try SHRFormats.loadScreen(raw + [UInt8](repeating: 0, count: 32768 - raw.count))
     }
 
-    public static func loadDreamGrafix3200(_ d: [UInt8]) throws -> TrueColorImage {
+    /// A screen with a palette for every line, as "3200 color" pictures load.
+    public static func loadDreamGrafix3200(_ d: [UInt8]) throws -> ScreenImage {
         let raw = LZW.decode(d, limit: 38400)
         guard raw.count >= 38400 else { throw FormatError.notThisFormat("a DreamGrafix \"3200 color\" screen") }
-        return try SHRFormats.load3200(raw).toTrueColor()
+        return try SHRFormats.load3200(raw)
     }
 
     /// LZW of a 256 color screen (the $C1 layout and 512 spare bytes, 33280 bytes) or, for a
@@ -47,21 +48,22 @@ public enum IIgsFormats {
     // MARK: "3200 color" compressed ($C0/$3200), original loader at 05/5DD0
 
     /// Seven header bytes (the last two give the packed size of the colour tables),
-    /// then the packed colour tables, then the packed pixels.
-    public static func load3200Compressed(_ d: [UInt8]) throws -> TrueColorImage {
+    /// then the packed colour tables, then the packed pixels. A screen with a palette for
+    /// every line, as "3200 color" pictures load.
+    public static func load3200Compressed(_ d: [UInt8]) throws -> ScreenImage {
         guard d.count > 7 else { throw FormatError.notThisFormat("a compressed \"3200 color\" picture") }
         // ".3201" files: "APP" marker, the colour tables as they are, then PackBytes pixels.
         // The original doesn't read these; they are common enough to accept here.
         if d.count > 6404, d[0] & 0x7F == 0x41, d[1] & 0x7F == 0x50, d[2] & 0x7F == 0x50, d[3] == 0 {
             let pixels = PackBytes.unpack(d, from: 6404, limit: 32000)
             guard pixels.count == 32000 else { throw FormatError.notThisFormat("a compressed \"3200 color\" picture") }
-            return try SHRFormats.load3200(pixels + Array(d[4..<6404])).toTrueColor()
+            return try SHRFormats.load3200(pixels + Array(d[4..<6404]))
         }
         let tableBytes = word(d, 5)
         guard 7 + tableBytes <= d.count else { throw FormatError.notThisFormat("a compressed \"3200 color\" picture") }
         let tables = try unpackRuns(Array(d[7..<(7 + tableBytes)]), count: 6400)
         let pixels = try unpackRuns(Array(d[(7 + tableBytes)...]), count: 32000)
-        return try SHRFormats.load3200(pixels + tables).toTrueColor()
+        return try SHRFormats.load3200(pixels + tables)
     }
 
     /// Top three bits of each control byte pick the operation, the low five the count

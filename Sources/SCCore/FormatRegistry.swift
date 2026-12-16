@@ -96,7 +96,7 @@ public enum FormatRegistry {
             screen("shr", "SuperHiRes ($C0/PNT, $C1/PIC)") { try SHRFormats.loadAny($0) },
             screen("c1", "Uncompressed SHR screen ($C1, BIN)") { try SHRFormats.loadScreen($0) },
             screen("drm", "DreamGrafix SHR screen") { try IIgsFormats.loadDreamGrafix($0) },
-            trueColor("drm3200", "DreamGrafix \"3200 color\" screen") { try IIgsFormats.loadDreamGrafix3200($0) },
+            screen("drm3200", "DreamGrafix \"3200 color\" screen") { try IIgsFormats.loadDreamGrafix3200($0) },
             screen("pwgold", "Paintworks Gold 640 mode files") { try IIgsFormats.loadPaintworksGold($0) },
             screen("psgs", "Print Shop IIgs color graphic") { try IIgsFormats.loadPrintShopGS($0) },
             LoadFormat(id: "cgt", name: "PS IIgs built-in (GRAPHIC.CGT0-7)", trueColor: false) {
@@ -107,8 +107,8 @@ public enum FormatRegistry {
             },
             trueColor("ast", "AST picture data file (color only)") { try IIgsFormats.loadAST($0) },
             trueColor("ceyes", "ComputerEyes GS raw data file") { try IIgsFormats.loadComputerEyes($0) },
-            trueColor("3200", "\"3200 color\" uncompressed picture") { try SHRFormats.load3200($0).toTrueColor() },
-            trueColor("3200c", "\"3200 color\" compressed picture") { try IIgsFormats.load3200Compressed($0) },
+            screen("3200", "\"3200 color\" uncompressed picture") { try SHRFormats.load3200($0) },
+            screen("3200c", "\"3200 color\" compressed picture") { try IIgsFormats.load3200Compressed($0) },
         ]),
         LoadCategory(id: "st", name: "Atari ST", formats: [
             screenOrMono("degas", "Degas (.PI1, .PI2, .PI3)") { try AtariFormats.loadDegas($0) },

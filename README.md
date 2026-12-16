@@ -95,7 +95,9 @@ with PackBytes, HiRes packed with fadden's LZ4FH; Double HiRes as NAME.BIN + NAM
 Load, Apple IIgs: SHR ($C1, $C0/0, $C0/1, $C0/2 Apple Preferred), DreamGrafix (256 and
 3200 colour), Paintworks Gold 640 mode files, Print Shop IIgs graphics and GRAPHIC.CGT
 libraries, Finder icon files, AST and ComputerEyes digitizer data, 3200 colour pictures
-(uncompressed, the $C0/$3200 packed form, and .3201 files).
+(uncompressed, the $C0/$3200 packed form, and .3201 files). Pictures with a palette for every
+line (3200 colour pictures, DreamGrafix 3200, Apple Preferred with MULTIPAL) open as screen
+images that keep all 200 palettes.
 
 Load, Atari ST: Degas, Degas Elite, Neochrome, Tiny, Spectrum 512 (.SPU and .SPC).
 

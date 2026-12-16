@@ -78,9 +78,10 @@ final class FormatTests: XCTestCase {
         var pixels: [UInt8] = []
         for _ in 0..<3 { pixels += [0x3F, 0xFF, 0x00] }             // 3 x 8192 zero bytes
         pixels += [0x3D, 0x3F, 0x00]                                // 7424 more
-        let image = try IIgsFormats.load3200Compressed(file + tables + pixels)
-        XCTAssertEqual(image.width, 320)
-        XCTAssertTrue(image.rgb.allSatisfy { $0 == 255 })
+        let screen = try IIgsFormats.load3200Compressed(file + tables + pixels)
+        XCTAssertEqual(screen.width, 320)
+        XCTAssertEqual(screen.palettes.count, 200)              // every line's palette kept
+        XCTAssertTrue(screen.toTrueColor().rgb.allSatisfy { $0 == 255 })
     }
 
     func testPrintShop() throws {
@@ -165,7 +166,7 @@ final class FormatTests: XCTestCase {
         var file: [UInt8] = [0xC1, 0xD0, 0xD0, 0x00]
         for _ in 0..<200 { for c in 0..<16 { file += [UInt8(c * 0x11), UInt8(c)] } }   // greys, 000…FFF
         file += PackBytes.pack([UInt8](repeating: 0xF0, count: 32000))
-        let image = try IIgsFormats.load3200Compressed(file)
+        let image = try IIgsFormats.load3200Compressed(file).toTrueColor()
         // Tables are stored last colour first: pixel value 15 is entry 0 (black), 0 is entry 15 (white).
         XCTAssertTrue(image.pixel(0, 0) == (0, 0, 0))
         XCTAssertTrue(image.pixel(1, 0) == (255, 255, 255))

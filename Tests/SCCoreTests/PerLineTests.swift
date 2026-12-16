@@ -74,6 +74,26 @@ final class PerLineTests: XCTestCase {
         XCTAssertEqual(apf.pixels, screen.pixels)
     }
 
+    func testThe3200FormatsLoadEveryLinesPalette() throws {
+        // "3200 color" files (plain, compressed .3201) and DreamGrafix 3200 open as screens
+        // with a palette for every line, numbered 0-15 in turn as a remap makes them.
+        let screen = remap(picture(320, 200), .closestMatch)
+        let plain = try SHRFormats.save3200(screen)
+        let packed = Array("APP".utf8) + [0] + Array(plain[32000...]) + PackBytes.pack(Array(plain[..<32000]))
+        let files = [("3200", plain), ("3200c", packed), ("drm3200", try IIgsFormats.saveDreamGrafix(screen))]
+        let formats = FormatRegistry.loadCategories.flatMap(\.formats)
+        for (id, data) in files {
+            let format = try XCTUnwrap(formats.first { $0.id == id })
+            XCTAssertFalse(format.trueColor, id)
+            let url = FileManager.default.temporaryDirectory.appendingPathComponent("perline-\(id).bin")
+            try Data(data).write(to: url)
+            guard case .screen(let loaded) = try format.load(url) else { return XCTFail("\(id): not a screen") }
+            XCTAssertEqual(loaded.palettes.count, 200, id)
+            XCTAssertEqual(loaded.scbs[17], 1, id)
+            XCTAssertEqual(loaded.toTrueColor().rgb, screen.toTrueColor().rgb, id)
+        }
+    }
+
     func testShortPictureUsesItsSCBs() {
         // 16 lines or fewer: as many palettes as lines, the SCBs pick them.
         let screen = remap(picture(100, 12))

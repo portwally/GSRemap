@@ -79,6 +79,9 @@ public enum SHRFormats {
         // Each line's table is stored last colour first.
         screen.palettes = (0..<200).map { Array(table(d, 32000 + $0 * 32).reversed()) }
         for y in 0..<200 { screen.setPackedRow(y, Array(d[(y * 160)..<(y * 160 + 160)])) }
+        // The SCBs number the lines 0-15 in turn, as a remap with a palette for every line
+        // makes them (formats with 16 tables then hold the first 16 lines' palettes).
+        screen.scbs = (0..<200).map { UInt8($0 & 15) }
         return screen
     }
 
