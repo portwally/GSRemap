@@ -81,8 +81,9 @@ if args.first == "lab", args.count == 4 {
     }
     try save(ModernImage.cgImage(image), "")
     try save(ModernImage.cgImage(remap(image, .mode320)), "-320")
-    try save(ModernImage.cgImage(remap(image, .mode320, nil, .errorDiffusion)), "-320-diffusion")
     try save(ModernImage.cgImage(remap(image, .mode320, .grayscale(.mode320))), "-greys")
+    // Error diffusion works with grey palettes only (as in the original): with colours it is pattern dither.
+    try save(ModernImage.cgImage(remap(image, .mode320, .grayscale(.mode320), .errorDiffusion)), "-greys-diffusion")
     try save(ModernImage.cgImage(remap(image, .mode640)), "-640")
     try save(ModernImage.cgImage(remap(image, .mode640Dither)), "-640-dither")
     try save(ModernImage.cgImage(remap(image, .multipalette)), "-multipalette")
