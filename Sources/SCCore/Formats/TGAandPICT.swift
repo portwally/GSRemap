@@ -134,7 +134,7 @@ public enum PICTFormat {
             try need(v2 ? 2 : 1)
             let op = v2 ? wordBE(d, p) : Int(d[p]); p += v2 ? 2 : 1
             switch op {
-            case 0xFF, 0x00FF: p = d.count
+            case 0xFF: p = d.count      // end of picture ($FF, or $00FF in version 2)
             case 0x90, 0x91, 0x98, 0x99, 0x9A, 0x9B:
                 let (img, src, dst, bounds, next) = try image(d, p, op: op)
                 p = next

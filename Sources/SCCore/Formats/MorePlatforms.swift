@@ -141,7 +141,7 @@ public enum MSXFormats {
     /// A BSAVE file ($FE, start, end, run address) as 64K of video memory.
     static func vram(_ d: [UInt8]) throws -> (memory: [UInt8], end: Int) {
         guard d.count > 7, d[0] == 0xFE else { throw FormatError.notThisFormat("an MSX BSAVE file") }
-        let start = word(d, 1), end = word(d, 3)
+        let start = word(d, 1)   // (the end address at 3 is not needed: the file's length says it)
         var m = [UInt8](repeating: 0, count: 0x10000)
         let n = min(d.count - 7, 0x10000 - start)
         if n > 0 { m.replaceSubrange(start..<(start + n), with: d[7..<(7 + n)]) }
