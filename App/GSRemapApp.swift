@@ -31,17 +31,17 @@ struct GSRemapApp: App {
         .defaultSize(width: 1280, height: 800)
         .commands {
             CommandGroup(replacing: .newItem) {
-                Button("Load & Convert…") { model.load() }.keyboardShortcut("o")
-                Button("Re-convert Last File") { model.reload() }.disabled(!model.canReload)
+                Button("Load & Convert…") { model.load() }.keyboardShortcut("o").disabled(model.isWorking)
+                Button("Re-convert Last File") { model.reload() }.disabled(!model.canReload || model.isWorking)
                 Divider()
-                Button("Save Conversion…") { model.save() }.keyboardShortcut("s").disabled(model.screen == nil)
+                Button("Save Conversion…") { model.save() }.keyboardShortcut("s").disabled(model.screen == nil || model.isWorking)
             }
             CommandGroup(replacing: .appSettings) {
-                Button("Preferences…") { model.overlay = .preferences }.keyboardShortcut(",")
+                Button("Preferences…") { model.overlay = .preferences }.keyboardShortcut(",").disabled(model.isWorking)
             }
             CommandMenu("True Color") {
                 Button("Convert to Screen (Remap)…") { model.beginRemap() }
-                    .keyboardShortcut("r").disabled(!model.hasImage)
+                    .keyboardShortcut("r").disabled(!model.hasImage || model.isWorking)
             }
         }
     }

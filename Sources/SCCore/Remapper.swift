@@ -71,7 +71,7 @@ public enum Remapper {
                             i += 3
                         }
                     }
-                    let n = (y1 - y0) * (x1 - x0)
+                    let n = max(1, (y1 - y0) * (x1 - x0))     // (an empty picture gives black)
                     let o = y * outW + x
                     planes.r[o] = UInt8(sr / n)
                     planes.g[o] = UInt8(sg / n)

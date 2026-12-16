@@ -33,6 +33,9 @@ public enum LZW {
                 previous = -1
                 continue
             }
+            // A damaged file: a first code that isn't a plain byte, or a code not yet made
+            // (only the next one may be used before it exists). Keep what came before.
+            if previous < 0 ? code >= 0x100 : code > next { break }
             if previous < 0 {
                 first = UInt8(truncatingIfNeeded: code)
                 out.append(first)
@@ -44,10 +47,11 @@ public enum LZW {
                 stack.append(first)
                 walk = previous
             }
-            while walk >= 0x100 {
+            while walk >= 0x100 && stack.count <= 4096 {
                 stack.append(suffix[walk])
                 walk = prefix[walk]
             }
+            if walk >= 0x100 { break }
             first = UInt8(walk)
             out.append(first)
             while let b = stack.popLast() { out.append(b) }

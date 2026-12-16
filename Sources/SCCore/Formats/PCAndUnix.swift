@@ -14,9 +14,11 @@ public enum PCFormats {
         guard d.count > 128, d[0] == 10 else { throw FormatError.notThisFormat("a PC Paintbrush picture") }
         let bits = Int(d[3]), planes = Int(d[65]), lineBytes = word(d, 66)
         let width = word(d, 8) - word(d, 4) + 1, height = word(d, 10) - word(d, 6) + 1
-        guard width > 0, height > 0, lineBytes > 0, planes > 0, [1, 2, 4, 8].contains(bits) else {
+        guard width > 0, height > 0, (1...4).contains(planes), [1, 2, 4, 8].contains(bits),
+              lineBytes >= (width * bits + 7) / 8 else {
             throw FormatError.notThisFormat("a PC Paintbrush picture")
         }
+        try checkPictureSize(width, height)
         // Run-length data: a byte with the top two bits set is a repeat count.
         let total = lineBytes * planes * height
         var raw: [UInt8] = []
@@ -83,6 +85,7 @@ public enum PCFormats {
         let width = wordBE(d, 12), height = wordBE(d, 14)
         guard wordBE(d, 0) <= 3, headerBytes >= 16, headerBytes < d.count, (1...8).contains(planes),
               width > 0, height > 0, patternLength > 0 else { throw FormatError.notThisFormat("a GEM image") }
+        try checkPictureSize(width, height)
         let lineBytes = (width + 7) / 8
         var image = TrueColorImage(width: width, height: height)
         var i = headerBytes
@@ -172,6 +175,7 @@ public enum UnixFormats {
         let type = longBE(d, 20), mapType = longBE(d, 24), mapLength = longBE(d, 28)
         guard width > 0, height > 0, width < 32768, height < 32768, [1, 8, 24, 32].contains(depth),
               32 + mapLength <= d.count else { throw FormatError.notThisFormat("a Sun Rasterfile") }
+        try checkPictureSize(width, height)
         let lineBytes = ((width * depth + 15) / 16) * 2
         let total = lineBytes * height
         var raw: [UInt8] = []
@@ -238,6 +242,7 @@ public enum UnixFormats {
         guard width > 0, height > 0, (1...2).contains(bytes), channels > 0 else {
             throw FormatError.notThisFormat("an SGI Iris picture")
         }
+        try checkPictureSize(width, height)
         func row(_ y: Int, _ channel: Int) -> [UInt8] {
             var out = [UInt8](repeating: 0, count: width)
             if !rle {
@@ -300,7 +305,7 @@ public enum UnixFormats {
             var v = 0
             var any = false
             while i < d.count, d[i] >= 0x30, d[i] <= 0x39 {
-                v = v * 10 + Int(d[i] - 0x30)
+                v = min(v * 10 + Int(d[i] - 0x30), 1_000_000_000)    // (a damaged file's endless digits)
                 i += 1
                 any = true
             }
@@ -309,9 +314,10 @@ public enum UnixFormats {
         guard let width = number(), let height = number(), width > 0, height > 0 else {
             throw FormatError.notThisFormat("a Portable Pixelmap")
         }
-        let top = kind == 1 || kind == 4 ? 1 : max(1, number() ?? 255)
+        try checkPictureSize(width, height)
+        let top = kind == 1 || kind == 4 ? 1 : min(65535, max(1, number() ?? 255))
         var image = TrueColorImage(width: width, height: height)
-        func scale(_ v: Int) -> UInt8 { UInt8(min(255, v * 255 / top)) }
+        func scale(_ v: Int) -> UInt8 { UInt8(min(255, min(v, top) * 255 / top)) }
         if kind <= 3 {
             for y in 0..<height {
                 for x in 0..<width {

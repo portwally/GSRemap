@@ -33,8 +33,11 @@ public enum TGAFormat {
         var map: [(UInt8, UInt8, UInt8)] = []
         if mapType == 1 {
             let entry = (mapBits + 7) / 8
-            guard at + mapLength * entry <= d.count else { throw FormatError.notThisFormat("a Targa picture") }
-            map = (0..<mapLength).map { colour(at + $0 * entry, mapBits) }
+            guard at + mapLength * entry <= d.count, base != 1 || [15, 16, 24, 32].contains(mapBits) else {
+                throw FormatError.notThisFormat("a Targa picture")
+            }
+            // (A true colour picture may carry a map it doesn't use, in any entry size.)
+            if [15, 16, 24, 32].contains(mapBits) { map = (0..<mapLength).map { colour(at + $0 * entry, mapBits) } }
             at += mapLength * entry
         }
         let size = (bits + 7) / 8
@@ -94,9 +97,12 @@ public enum PICTFormat {
         throw FormatError.notThisFormat("a QuickDraw picture")
     }
 
+    /// A big-endian word, or 0 past the end of a damaged file.
+    @inline(__always) static func w16(_ d: [UInt8], _ p: Int) -> Int { p >= 0 && p + 1 < d.count ? wordBE(d, p) : 0 }
+
     static func rect(_ d: [UInt8], _ p: Int) -> Rect {
-        Rect(top: Int(Int16(truncatingIfNeeded: wordBE(d, p))), left: Int(Int16(truncatingIfNeeded: wordBE(d, p + 2))),
-             bottom: Int(Int16(truncatingIfNeeded: wordBE(d, p + 4))), right: Int(Int16(truncatingIfNeeded: wordBE(d, p + 6))))
+        Rect(top: Int(Int16(truncatingIfNeeded: w16(d, p))), left: Int(Int16(truncatingIfNeeded: w16(d, p + 2))),
+             bottom: Int(Int16(truncatingIfNeeded: w16(d, p + 4))), right: Int(Int16(truncatingIfNeeded: w16(d, p + 6))))
     }
 
     /// A 16-bit colour component to 8 bits, rounded: v / 257 (MegaconvertGS's PcTo8).
@@ -213,7 +219,7 @@ public enum PICTFormat {
         let direct = op == 0x9A || op == 0x9B
         if direct { p += 4 }                                   // (base address)
         guard p + 10 <= d.count else { throw FormatError.notThisFormat("a QuickDraw picture") }
-        let rbWord = wordBE(d, p)
+        let rbWord = w16(d, p)
         let isPixMap = direct || rbWord & 0x8000 != 0
         let rowBytes = rbWord & 0x3FFF
         let bounds = rect(d, p + 2)
@@ -221,25 +227,28 @@ public enum PICTFormat {
         var pixelSize = 1, packType = 0, cmpCount = 1
         var table = [Int: (UInt8, UInt8, UInt8)]()
         if isPixMap {
-            packType = wordBE(d, p + 2)
-            pixelSize = wordBE(d, p + 18)
-            cmpCount = wordBE(d, p + 20)
+            packType = w16(d, p + 2)
+            pixelSize = w16(d, p + 18)
+            cmpCount = w16(d, p + 20)
             p += 36
             if !direct {
-                let flags = wordBE(d, p + 4), size = wordBE(d, p + 6) + 1
+                let flags = w16(d, p + 4), size = w16(d, p + 6) + 1
                 p += 8
                 for k in 0..<size {
-                    let v = flags & 0x8000 != 0 ? k : wordBE(d, p)
-                    table[v] = (to8(wordBE(d, p + 2)), to8(wordBE(d, p + 4)), to8(wordBE(d, p + 6)))
+                    let v = flags & 0x8000 != 0 ? k : w16(d, p)
+                    table[v] = (to8(w16(d, p + 2)), to8(w16(d, p + 4)), to8(w16(d, p + 6)))
                     p += 8
                 }
             }
         }
         let src = rect(d, p), dst = rect(d, p + 8)
         p += 18                                                // (and the transfer mode)
-        if op == 0x91 || op == 0x99 || op == 0x9B { p += wordBE(d, p) }
+        if op == 0x91 || op == 0x99 || op == 0x9B { p += w16(d, p) }
         let w = bounds.width, h = bounds.height
         guard w > 0, h > 0, w <= 4096, h <= 4096 else { throw FormatError.notThisFormat("a QuickDraw picture") }
+        guard direct ? [16, 32].contains(pixelSize) : [1, 2, 4, 8].contains(pixelSize) else {
+            throw FormatError.unsupported("This picture has \(pixelSize) bits a pixel, which QuickDraw doesn't use.")
+        }
         var rgb = [UInt8](repeating: 255, count: w * h * 3)
         let packed = op != 0x90 && op != 0x91 && rowBytes >= 8
         if direct && pixelSize == 32 && packType == 0 { packType = 4 }
@@ -247,11 +256,11 @@ public enum PICTFormat {
         for y in 0..<h {
             var row: [UInt8]
             if direct && (packType == 1 || rowBytes < 8) || !packed && !direct {
-                row = Array(d[p..<min(d.count, p + rowBytes)]); p += rowBytes
+                row = Array(d[min(p, d.count)..<min(d.count, p + rowBytes)]); p += rowBytes
             } else if direct && packType == 2 {
-                row = Array(d[p..<min(d.count, p + w * 3)]); p += w * 3
+                row = Array(d[min(p, d.count)..<min(d.count, p + w * 3)]); p += w * 3
             } else {
-                let count = rowBytes > 250 ? wordBE(d, p) : Int(d[p])
+                let count = rowBytes > 250 ? w16(d, p) : (p < d.count ? Int(d[p]) : 0)
                 p += rowBytes > 250 ? 2 : 1
                 row = unpackBits(d, p, count, unit: direct && pixelSize == 16 ? 2 : 1)
                 p += count

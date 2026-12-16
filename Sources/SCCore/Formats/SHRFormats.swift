@@ -12,6 +12,13 @@ public enum FormatError: Error, CustomStringConvertible {
     }
 }
 
+/// Refuses a picture size a damaged header could claim (60000 x 60000 would need gigabytes).
+func checkPictureSize(_ width: Int, _ height: Int) throws {
+    guard width > 0, height > 0, width <= 16384, height <= 16384, width * height <= 64_000_000 else {
+        throw FormatError.unsupported("This picture says it is \(width) x \(height) pixels: larger than GS Remap can load (16384 x 16384 and 64 million pixels at most), or damaged.")
+    }
+}
+
 @inline(__always) func word(_ d: [UInt8], _ i: Int) -> Int { Int(d[i]) | Int(d[i + 1]) << 8 }
 @inline(__always) func long(_ d: [UInt8], _ i: Int) -> Int { word(d, i) | word(d, i + 2) << 16 }
 func putWord(_ out: inout [UInt8], _ v: Int) { out.append(UInt8(v & 0xFF)); out.append(UInt8(v >> 8 & 0xFF)) }
@@ -41,14 +48,20 @@ public enum SHRFormats {
         return screen
     }
 
-    /// A 32768-byte screen dump. Images that aren't exactly one screen are cropped or padded.
-    public static func saveScreen(_ screen: ScreenImage) -> [UInt8] {
+    /// A 32768-byte screen dump. Images that aren't exactly one screen are cropped or padded;
+    /// the lines below a short picture keep its mode, so it loads back in that mode. A
+    /// picture with a palette for every line (3200 colors) doesn't fit: $C1 holds 16.
+    public static func saveScreen(_ screen: ScreenImage) throws -> [UInt8] {
+        guard screen.palettes.count <= 16 else {
+            throw FormatError.unsupported("This picture has a palette for every line (\(screen.palettes.count) palettes), and this format holds 16. Save it as $C0,2 Apple Preferred, which keeps them all.")
+        }
         var out = [UInt8](repeating: 0, count: 32768)
         for y in 0..<min(200, screen.height) {
             let row = screen.packedRow(y)
             for x in 0..<min(160, row.count) { out[y * 160 + x] = row[x] }
             out[32000 + y] = screen.scbs[y]
         }
+        for y in min(200, screen.height)..<200 { out[32000 + y] = screen.is640 ? 0x80 : 0 }
         for p in 0..<min(16, screen.palettes.count) {
             for c in 0..<16 {
                 out[32256 + p * 32 + c * 2] = UInt8(screen.palettes[p][c] & 0xFF)
@@ -77,8 +90,8 @@ public enum SHRFormats {
         return try loadScreen(raw)
     }
 
-    public static func savePacked(_ screen: ScreenImage) -> [UInt8] {
-        PackBytes.pack(saveScreen(screen))
+    public static func savePacked(_ screen: ScreenImage) throws -> [UInt8] {
+        PackBytes.pack(try saveScreen(screen))
     }
 
     // MARK: $C0/0000 — PaintWorks
@@ -97,8 +110,11 @@ public enum SHRFormats {
         guard !screen.is640 else {
             throw FormatError.unsupported("PaintWorks format only holds 320 mode pictures.")
         }
+        guard let palette = OtherSaves.onePalette(screen) else {
+            throw FormatError.unsupported("PaintWorks format holds one palette, and this picture uses several. Save it as $C0,2 Apple Preferred, or remap it with one palette.")
+        }
         var out: [UInt8] = []
-        for c in screen.palettes[0] { putWord(&out, Int(c)) }
+        for c in palette { putWord(&out, Int(c)) }
         putWord(&out, 0)
         out.append(contentsOf: [UInt8](repeating: 0, count: 512))
         var raw: [UInt8] = []
@@ -128,18 +144,25 @@ public enum SHRFormats {
         while at + 5 < d.count {
             let length = long(d, at)
             guard length > 5, at + length <= d.count else { break }
+            let end = at + length
             let nameLength = Int(d[at + 4])
+            guard at + 5 + nameLength <= end else { break }
             let name = String(decoding: d[(at + 5)..<(at + 5 + nameLength)], as: UTF8.self)
             var p = at + 5 + nameLength
             if name == "MAIN" {
+                let bad = FormatError.notThisFormat("an Apple Preferred picture")
+                guard p + 6 <= end else { throw bad }
                 let masterMode = word(d, p)
                 let pixelsPerLine = word(d, p + 2)
                 let tableCount = word(d, p + 4)
                 p += 6
+                guard tableCount <= 16, p + tableCount * 32 + 2 <= end else { throw bad }
                 let tables = (0..<tableCount).map { table(d, p + $0 * 32) }
                 p += tableCount * 32
                 let lines = word(d, p)
                 p += 2
+                guard p + lines * 4 <= end else { throw bad }
+                try checkPictureSize(force640 ? 640 : pixelsPerLine, lines)
                 let is640 = force640 || masterMode & 0x80 != 0
                 var s = ScreenImage(width: force640 ? 640 : pixelsPerLine, height: lines, is640: is640,
                                     palettes: tables.isEmpty ? nil : tables)
@@ -151,14 +174,14 @@ public enum SHRFormats {
                     p += 4
                 }
                 for y in 0..<lines {
-                    guard p + sizes[y] <= d.count else { break }
+                    guard p + sizes[y] <= end else { break }
                     let row = PackBytes.unpack(Array(d[p..<(p + sizes[y])]), limit: s.bytesPerRow)
                     s.setPackedRow(y, row)
                     p += sizes[y]
                 }
                 screen = s
             } else if name == "MULTIPAL" {
-                let n = word(d, p)
+                let n = p + 2 <= end ? min(word(d, p), (end - p - 2) / 32) : 0
                 multipal = (0..<n).map { table(d, p + 2 + $0 * 32) }
             }
             at += length

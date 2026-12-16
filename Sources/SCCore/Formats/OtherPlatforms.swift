@@ -138,7 +138,7 @@ public enum AtariFormats {
         let controlCount = wordBE(d, p)
         var control = p + 4
         var data = control + controlCount
-        let controlEnd = data
+        let controlEnd = min(data, d.count)
         var words: [Int] = []
         words.reserveCapacity(16000)
         func nextWord() -> Int {
@@ -313,11 +313,13 @@ public enum AmigaFormats {
         guard let body, width > 0, height > 0, planes > 0, planes <= 32 else {
             throw FormatError.notThisFormat("an IFF picture (FORM ILBM)")
         }
+        try checkPictureSize(width, height)
         // Old pictures stored colours with only the high nibble set.
         if !cmap.isEmpty, cmap.allSatisfy({ $0.0 & 15 == 0 && $0.1 & 15 == 0 && $0.2 & 15 == 0 }) {
             cmap = cmap.map { ($0.0 | $0.0 >> 4, $0.1 | $0.1 >> 4, $0.2 | $0.2 >> 4) }
         }
-        let ham = planes != 24 && ((viewMode ?? 0) & 0x800 != 0 || (viewMode == nil && planes == 6 && cmap.count == 16))
+        // Hold-and-modify exists with 6 planes (the original Amiga) and 8 (AGA's HAM8).
+        let ham = (planes == 6 || planes == 8) && ((viewMode ?? 0) & 0x800 != 0 || (viewMode == nil && planes == 6 && cmap.count == 16))
         let halfBrite = !ham && planes == 6 && ((viewMode ?? 0x80) & 0x80 != 0)
         let hires = (viewMode ?? 0) & 0x8000 != 0, lace = (viewMode ?? 0) & 4 != 0
 

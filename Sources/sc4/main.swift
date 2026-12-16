@@ -42,8 +42,8 @@ func write(_ screen: ScreenImage, to path: String) throws {
     case "png":
         guard let image = ModernImage.cgImage(screen) else { fail("Can't render") }
         try ModernImage.save(image, to: url, type: .png)
-    case "c1": try Data(SHRFormats.saveScreen(screen)).write(to: url)
-    case "packed": try Data(SHRFormats.savePacked(screen)).write(to: url)
+    case "c1": try Data(try SHRFormats.saveScreen(screen)).write(to: url)
+    case "packed": try Data(try SHRFormats.savePacked(screen)).write(to: url)
     case "pw": try Data(SHRFormats.savePaintWorks(screen)).write(to: url)
     default: try Data(SHRFormats.saveApplePreferred(screen)).write(to: url)
     }

@@ -145,7 +145,7 @@ extension AppModel {
         guard t == 2 || t == 3, pixSize(t) != size else { return }
         if var s = selections[t] {
             if size == 1 { s.left /= 2; s.right /= 2 } else { s.left *= 2; s.right *= 2 }
-            selections[t] = s
+            selections[t] = s.right > s.left ? s : nil
         }
         pixSizes[t] = size
         setOrigin(originX, originY)
@@ -249,15 +249,18 @@ extension AppModel {
         selections[t] = bottom > top && right > left ? ImageSelection(top: top, left: left, bottom: bottom, right: right) : nil
     }
 
+    /// The snapping step in shown units: a byte (or pixel) at this zoom.
+    private func zoomedStep(_ step: Int) -> Int { max(1, zoom >= 0 ? step << zoom : step >> -zoom) }
+
     private func snap(_ v: Int, _ step: Int) -> Int {
-        let s = zoom > 0 ? step << zoom : 1
+        let s = zoomedStep(step)
         let q = v + s / 2
         return (q >= 0 ? q / s : -((-q + s - 1) / s)) * s
     }
 
     private func limit(_ v: Int, _ end: Int, _ step: Int) -> Int {
         if v < 0 { return 0 }
-        let s = zoom > 0 ? step << zoom : 1
+        let s = zoomedStep(step)
         return v >= end ? end / s * s : v
     }
 
@@ -462,7 +465,11 @@ extension AppModel {
     func cropToSelection() {
         let t = shownType
         guard let s = selections[t] else { return }
-        let left = pixelX(s.left), right = pixelX(s.right)
+        var left = pixelX(s.left)
+        let right = pixelX(s.right)
+        // In 640 mode a pixel's colours depend on its column (4 to a group): keep the groups.
+        if t == 1, screen?.is640 == true { left &= ~3 }
+        guard right > left, s.bottom > s.top else { return }
         switch t {
         case 1:
             guard let screen else { return }

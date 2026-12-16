@@ -42,6 +42,12 @@ enum Overlay: Equatable {
 
 @MainActor
 final class AppModel: ObservableObject {
+    /// True while a filter, conversion or remap runs: the Mac menu's shortcuts wait for it.
+    var isWorking: Bool { if case .working = overlay { return true } else { return false } }
+    /// Where an info message's Continue goes back to (nothing: the desktop).
+    var infoReturn: Overlay?
+    /// The Finder icon name last filled in from the picture's name.
+    private var autoIconName: String?
     @Published var categoryIndex = 1
     @Published var formatIndex = 0
     @Published var saveIndex = 2
@@ -249,7 +255,9 @@ final class AppModel: ObservableObject {
         do {
             let loaded = try format.load(url)
             lastLoad = (url, format)
-            fileName = url.deletingPathExtension().lastPathComponent.components(separatedBy: "#")[0]
+            // "TITLE.SCREEN#C10000" is TITLE.SCREEN (a ProDOS type suffix), "photo.jpg" photo.
+            let name = url.lastPathComponent
+            fileName = name.contains("#") ? name.components(separatedBy: "#")[0] : url.deletingPathExtension().lastPathComponent
             statistics = nil
             show(loaded)
         } catch {
@@ -259,6 +267,7 @@ final class AppModel: ObservableObject {
 
     private func show(_ loaded: LoadedImage) {
         zoom = 0
+        if case .choice = loaded {} else { statistics = nil }    // (a new picture: count its colors again)
         switch loaded {
         case .screen(let s):
             screen = s
@@ -305,8 +314,10 @@ final class AppModel: ObservableObject {
         if format.options == .none {
             finishSave()
         } else {
-            if saveOptions.iconName == "*" && !fileName.isEmpty {
+            // The icon is for this picture's name, unless the user typed another one.
+            if (saveOptions.iconName == "*" || saveOptions.iconName == autoIconName) && !fileName.isEmpty {
                 saveOptions.iconName = String(fileName.uppercased().prefix(15))
+                autoIconName = saveOptions.iconName
             }
             iconFileTypeText = String(format: "%02X", saveOptions.iconFileType)
             iconAuxTypeText = String(format: "%04X", saveOptions.iconAuxType)
@@ -429,14 +440,16 @@ final class AppModel: ObservableObject {
     func filter(_ title: String, _ work: @escaping (TrueColorImage) -> TrueColorImage) {
         guard let image = trueColor else { return }
         overlay = .working(title)
+        let version = imageVersion
         Task.detached(priority: .userInitiated) {
             let result = work(image)
             await MainActor.run {
+                self.overlay = nil
+                guard self.imageVersion == version else { return }    // another picture came in
                 self.trueColor = result
                 self.statistics = nil
                 self.showTrueColor = true
                 self.showMono = false
-                self.overlay = nil
             }
         }
     }
@@ -479,13 +492,15 @@ final class AppModel: ObservableObject {
         guard let source else { return }
         let x = monoXScale, y = monoYScale, method = monoMethod
         overlay = .working("Converting to monochrome...")
+        let version = imageVersion
         Task.detached(priority: .userInitiated) {
             let result = MonoConversion.monochrome(from: source, xScale: x, yScale: y, method: method)
             await MainActor.run {
+                self.overlay = nil
+                guard self.imageVersion == version else { return }
                 self.mono = result
                 self.showMono = true
                 self.showTrueColor = false
-                self.overlay = nil
             }
         }
     }
@@ -514,9 +529,11 @@ final class AppModel: ObservableObject {
         fitScaleToScreen()
         overlay = .remap
         if statistics == nil {
+            let version = imageVersion
             Task.detached(priority: .userInitiated) {
                 let s = image.colourStatistics()
-                await MainActor.run { self.statistics = s }
+                // Dropped if another picture came in meanwhile: they would be its numbers.
+                await MainActor.run { if self.imageVersion == version { self.statistics = s } }
             }
         }
     }
@@ -614,9 +631,12 @@ final class AppModel: ObservableObject {
             options.multipalette = MultipaletteOption(rawValue: settings.other[3] + 1) ?? .standard
         }
         overlay = .working("Remapping...")
+        let version = imageVersion
         Task.detached(priority: .userInitiated) {
             let result = Remapper.remap(source, options: options)
             await MainActor.run {
+                self.overlay = nil
+                guard self.imageVersion == version else { return }
                 self.screen = result
                 self.showTrueColor = false
                 self.overlay = .fullScreen

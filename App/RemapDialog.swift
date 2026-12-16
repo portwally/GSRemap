@@ -21,6 +21,7 @@ struct RemapDialog: View {
                     HStack(alignment: .top, spacing: 8) {
                         VStack(alignment: .leading, spacing: 5) {
                             Button("Info on these options") {
+                                model.infoReturn = .remap      // Continue goes back to this dialog
                                 model.overlay = .info("Remap options", """
                                     Graphic mode picks the IIgs screen mode of the result. Palette to use picks \
                                     its colors; Calculated finds the best ones for this picture.
@@ -249,6 +250,8 @@ private struct SizeDiagram: View {
 
 struct GetOtherDialog: View {
     @ObservedObject var model: AppModel
+    /// The choice being made: kept here until OK, so Cancel leaves the old one.
+    @State private var choice: Int?
 
     var body: some View {
         let mode = model.settings.mode
@@ -261,14 +264,15 @@ struct GetOtherDialog: View {
             VStack(alignment: .leading, spacing: 5) {
                 Text(heading).font(GS.font).foregroundColor(.black)
                 ForEach(titles.indices, id: \.self) { i in
-                    GSRadio(title: titles[i], selected: model.settings.other[mode.rawValue] == i) {
-                        model.settings.other[mode.rawValue] = i
+                    GSRadio(title: titles[i], selected: (choice ?? model.settings.other[mode.rawValue]) == i) {
+                        choice = i
                     }
                 }
                 HStack {
                     Spacer()
                     Button("Cancel") { model.overlay = .remap }.buttonStyle(GSButtonStyle())
                     Button("OK") {
+                        if let choice { model.settings.other[mode.rawValue] = choice }
                         model.settings.palette = .other
                         model.normalise()
                         model.overlay = .remap

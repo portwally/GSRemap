@@ -427,7 +427,7 @@ struct DesktopView: View {
                 Text(text).font(GS.font).foregroundColor(.black).fixedSize(horizontal: false, vertical: true)
                 HStack {
                     Spacer()
-                    Button("Continue") { model.overlay = nil }
+                    Button("Continue") { model.overlay = model.infoReturn; model.infoReturn = nil }
                         .buttonStyle(GSButtonStyle(isDefault: true))
                         .keyboardShortcut(.defaultAction)
                 }

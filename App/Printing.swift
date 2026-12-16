@@ -66,7 +66,17 @@ enum Printing {
         info.horizontalPagination = .fit
         info.verticalPagination = .fit
         let printable = info.imageablePageBounds
-        let view = PageView(job: job, frame: NSRect(origin: .zero, size: printable.size))
+        var job = job, size = printable.size
+        // Wider than the page: the picture is drawn that large and printed across several pages.
+        if case .picture(let image, let scale?, let centered, let caption) = job, scale > 1 {
+            let width = printable.width * CGFloat(scale)
+            let height = width * CGFloat(image.height) / CGFloat(image.width) + (caption == nil ? 0 : 24)
+            size = CGSize(width: width, height: max(printable.height, height))
+            job = .picture(image, scale: 1, centered: centered, caption: caption)
+            info.horizontalPagination = .automatic
+            info.verticalPagination = .automatic
+        }
+        let view = PageView(job: job, frame: NSRect(origin: .zero, size: size))
         NSPrintOperation(view: view, printInfo: info).run()
     }
 

@@ -208,9 +208,9 @@ public enum FormatRegistry {
 
     public static let saveFormats: [SaveFormat] = [
         raw("c00", "$C0,0 PaintWorks+ 1.0 (obsolete)", "#C00000") { try SHRFormats.savePaintWorks($0) },
-        raw("c01", "$C0,1 PackBytes (obsolete)", "#C00001") { SHRFormats.savePacked($0) },
+        raw("c01", "$C0,1 PackBytes (obsolete)", "#C00001") { try SHRFormats.savePacked($0) },
         raw("c02", "$C0,2 Apple Preferred", "#C00002") { SHRFormats.saveApplePreferred($0) },
-        raw("c1", "$C1 uncompressed screen", "#C10000") { SHRFormats.saveScreen($0) },
+        raw("c1", "$C1 uncompressed screen", "#C10000") { try SHRFormats.saveScreen($0) },
         SaveFormat(id: "icon", name: "Finder icon (new file)", suffix: ".ICN#CA0000", options: .icon) { screen, url, options in
             try Data(try IconFormats.newIconFile(screen, options: options)).write(to: url)
         },
