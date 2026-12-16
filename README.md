@@ -125,7 +125,9 @@ Save: $C0/0, $C0/1, $C0/2, $C1, Finder icon files (new or added to), rIcon resou
 resource file or added to one), hex data, GIF, PNG, TIFF; from MegaconvertGS: BMP, and Apple
 II HiRes, Double HiRes (colour or black & white), LoRes and Double LoRes screens, plain or
 packed, dithered in the Apple II colours (error diffusion, a pattern or none; filling the
-screen or keeping the picture's proportions). IIgs files get a `#C00002`-style
+screen or keeping the picture's proportions); Print Shop graphics, 88 x 52 dots in black &
+white for the Apple II's Print Shop ($06, $5800) or in the eight colours of Print Shop IIgs
+($F8, $C323), dithered the same way. IIgs files get a `#C00002`-style
 suffix so tools such as CiderPress and cadius set the ProDOS file type.
 
 Menus: every item of the original is present. Working: help and menu item help (the help's

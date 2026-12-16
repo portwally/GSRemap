@@ -76,6 +76,38 @@ final class SaveTests: XCTestCase {
         XCTAssertThrowsError(try ResourceFork([UInt8](repeating: 7, count: 300)))
     }
 
+    /// A picture already in Print Shop IIgs's eight colours (or in black and white) saves
+    /// dot for dot and loads back the same.
+    func testPrintShopRoundTrip() throws {
+        var s = ScreenImage(width: 88, height: 52, is640: false)
+        for i in 0..<s.pixels.count { s.pixels[i] = IIgsFormats.printShopColours[(i / 5 + i / 88) & 7] }
+        let colour = AppleIISave.encode(s, .psgs)
+        XCTAssertEqual(colour.count, 1716)
+        XCTAssertEqual(try IIgsFormats.loadPrintShopGS(colour).pixels, s.pixels)
+
+        for i in 0..<s.pixels.count { s.pixels[i] = (i / 3 + i / 88) & 1 == 0 ? 0 : 15 }
+        let mono = AppleIISave.encode(s, .psbw)
+        XCTAssertEqual(mono.count, 576)
+        XCTAssertEqual(try IIgsFormats.loadPrintShop(mono).pixels, s.pixels)
+
+        let suffixes = FormatRegistry.saveFormats.filter { $0.id.hasPrefix("ps") }.map(\.suffix)
+        XCTAssertEqual(suffixes, ["#065800", "#F8C323"])
+    }
+
+    /// Keeping its proportions, a full 320 x 200 screen takes 83 of the 88 dots across
+    /// (dots 2 to 84); the rest is white paper, with no ink.
+    func testPrintShopKeepsProportionsOnWhitePaper() {
+        let black = ScreenImage(width: 320, height: 200, is640: false)
+        let mono = AppleIISave.encode(black, .psbw, fit: true)
+        let colour = AppleIISave.encode(black, .psgs, fit: true)
+        for y in [0, 25, 51] {
+            XCTAssertEqual(Array(mono[(y * 11)..<(y * 11 + 11)]), [0x3F] + [UInt8](repeating: 0xFF, count: 9) + [0xF8])
+            for plane in 0..<3 { XCTAssertEqual(Array(colour[(plane * 572 + y * 11)..<(plane * 572 + y * 11 + 11)]),
+                                                Array(mono[(y * 11)..<(y * 11 + 11)])) }
+        }
+        XCTAssertEqual(Array(mono[572...]), [0, 0, 0, 0])
+    }
+
     func testHexDump() {
         var s = ScreenImage(width: 8, height: 2, is640: false)
         s.pixels = [1, 2, 3, 4, 5, 6, 7, 8, 0, 0, 0, 0, 15, 15, 15, 15]

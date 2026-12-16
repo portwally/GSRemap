@@ -16,8 +16,11 @@ sc4 = os.path.join(root, ".build", "release", "sc4")
 tmp = tempfile.mkdtemp()
 PICTURES = [("S320.c1", "c1"), ("S640.c1", "c1"), ("apple/HGR.PIC", "hgr"), ("apple/DHR.PIC", "dhr"),
             ("apple/DHRBW.PIC", "dhrbw"), ("apple/HGRBW.PIC", "hgrbw"), ("newfmt/LORES", "lores"),
-            ("newfmt/DLORES", "dlores"), ("apple/PSGS.GR", "psgs")]
-FORMATS = ["hgr", "hgrbw", "dhr", "dhrbw", "lores", "dlores", "hgrp", "hgrbwp", "dhrp", "dhrbwp"]
+            ("newfmt/DLORES", "dlores"), ("apple/PSGS.GR", "psgs"), ("apple/PSBW.GR", "psbw")]
+FORMATS = ["hgr", "hgrbw", "dhr", "dhrbw", "lores", "dlores", "hgrp", "hgrbwp", "dhrp", "dhrbwp", "psbw", "psgs"]
+# A Print Shop graphic saved in its own format gives back its bytes (the 572 or 1716 of the
+# picture; black & white has 4 spare bytes after them).
+SAME = {("apple/PSGS.GR", "psgs"): 1716, ("apple/PSBW.GR", "psbw"): 572}
 OPTIONS = [(0, 0), (1, 0), (2, 0), (0, 1), (1, 1)]
 ok, n = True, 0
 for path, fid in PICTURES:
@@ -40,5 +43,10 @@ for path, fid in PICTURES:
             ok &= good; n += 1
             if not good:
                 print(f"{path:18s} {fmt:7s} dither {d} fit {fit}: FAIL", (r.stderr.strip() or f"{sum(a != b for a, b in zip(got, want))} bytes differ") if got else r.stderr.strip())
+            if (path, fmt) in SAME and (d, fit) == (0, 0):
+                k = SAME[(path, fmt)]
+                same = got is not None and got[:k] == open(f, "rb").read()[:k]
+                ok &= same
+                print(f"{path:18s} {fmt:7s} saved as loaded" if same else f"{path:18s} {fmt:7s} NOT saved as loaded")
 print("all the same" if ok else "PROBLEMS", f"({n} saves)")
 sys.exit(0 if ok else 1)

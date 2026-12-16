@@ -250,13 +250,17 @@ public enum FormatRegistry {
         appleII("hgrbwp", "Apple II HiRes b & w, packed", .hgrbw, packed: true),
         appleII("dhrp", "Apple II Double HiRes color, packed", .dhr, packed: true),
         appleII("dhrbwp", "Apple II Double HiRes b & w, packed", .dhrbw, packed: true),
+        appleII("psbw", "Print Shop B & W graphic", .psbw, packed: false),
+        appleII("psgs", "Print Shop IIgs color graphic", .psgs, packed: false),
     ]
 
     /// An Apple II screen: a binary file ($06, aux type $2000; LoRes $0400) or packed with
-    /// PackBytes (\$08, aux type $4000 HiRes, $4001 Double HiRes).
+    /// PackBytes (\$08, aux type $4000 HiRes, $4001 Double HiRes). A Print Shop graphic: a
+    /// binary file with aux type $5800 (black & white) or $F8, aux type $C323 (Print Shop IIgs).
     static func appleII(_ id: String, _ name: String, _ kind: AppleIISave.Kind, packed: Bool) -> SaveFormat {
         let lo = kind == .lores || kind == .dlores
-        let suffix = packed ? (kind == .hgr || kind == .hgrbw ? "#084000" : "#084001") : lo ? "#060400" : "#062000"
+        let suffix = kind == .psbw ? "#065800" : kind == .psgs ? "#F8C323"
+            : packed ? (kind == .hgr || kind == .hgrbw ? "#084000" : "#084001") : lo ? "#060400" : "#062000"
         return SaveFormat(id: id, name: name, suffix: suffix, options: .appleII) { screen, url, options in
             let data = AppleIISave.encode(screen, kind, dither: options.appleIIDither, fit: options.appleIIKeepProportions)
             try Data(packed ? PackBytes.pack(data) : data).write(to: url)

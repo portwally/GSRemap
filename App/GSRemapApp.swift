@@ -161,6 +161,10 @@ enum Snapshot {
         case "savehex":
             model.saveIndex = FormatRegistry.saveFormats.firstIndex { $0.id == "hex" } ?? 0
             model.save()
+        case let demo? where demo.hasPrefix("save:"):
+            // save:<save format id>, e.g. save:psgs: that format's save options.
+            model.saveIndex = FormatRegistry.saveFormats.firstIndex { $0.id == demo.dropFirst(5) } ?? 0
+            model.save()
         case "text":
             var memory = [UInt8](repeating: 0xA0, count: 1024)
             let lines = ["]CATALOG", "", "/GS.REMAP", "", " NAME           TYPE  BLOCKS", "", " HELLO           BAS       1",

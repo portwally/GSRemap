@@ -2,11 +2,15 @@ import Foundation
 
 /// The Apple II save formats MegaconvertGS added (its src/Save.s; the model in its
 /// test/check_a2save.py, which both programs match byte for byte): HiRes and Double HiRes
-/// (colour or black & white), LoRes and Double LoRes, plain or packed with PackBytes.
+/// (colour or black & white), LoRes and Double LoRes, plain or packed with PackBytes, and
+/// Print Shop graphics (88 x 52 on white paper: black & white for the Apple II's Print Shop,
+/// 8 colours for Print Shop IIgs).
 public enum AppleIISave {
-    public enum Kind: String { case hgr, hgrbw, dhr, dhrbw, lores, dlores }
+    public enum Kind: String { case hgr, hgrbw, dhr, dhrbw, lores, dlores, psbw, psgs }
 
-    static let palette = AppleIIFormats.palette
+    /// The 16 Apple II colours, then (16-23) Print Shop IIgs's eight in its own order
+    /// (yellow 4, magenta 2, cyan 1): white, blue, red, purple, yellow, green, orange, black.
+    static let palette = AppleIIFormats.palette + [0xFFF, 0x00F, 0xD00, 0x72C, 0xFF0, 0x0E0, 0xF70, 0x000]
     static let hiResCandidates = [0, 15, 9, 6, 12, 3]
     static let toLoRes = [0, 1, 8, 9, 4, 5, 12, 13, 2, 3, 10, 11, 6, 7, 14, 15]
     static let bayer = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5]
@@ -30,23 +34,28 @@ public enum AppleIISave {
     /// The screen (the picture's own size) as an Apple II screen: the whole screen (fit
     /// false) or as much as its proportions let it, centred; each place the average of the
     /// pixels it covers; then error diffusion (dither 0), a 4 x 4 Bayer pattern (1) or
-    /// nothing (2), and the closest colour.
+    /// nothing (2), and the closest colour. A Print Shop graphic is 88 x 52 dots, each
+    /// shaped like a 320 mode pixel when the picture keeps its proportions (88 : 52 is
+    /// 22 : 13), and outside the picture it is white paper (no ink) rather than black.
     public static func encode(_ screen: ScreenImage, _ kind: Kind, dither: Int = 0, fit: Bool = false) -> [UInt8] {
         let w = screen.width, h = screen.height
-        let places = ["hgr": 140, "hgrbw": 280, "dhr": 140, "dhrbw": 560, "lores": 40, "dlores": 80][kind.rawValue]!
+        let places = ["hgr": 140, "hgrbw": 280, "dhr": 140, "dhrbw": 560, "lores": 40, "dlores": 80,
+                      "psbw": 88, "psgs": 88][kind.rawValue]!
         let lo = kind == .lores || kind == .dlores
-        let H = lo ? 48 : 192
-        let bw = kind == .hgrbw || kind == .dhrbw
+        let ps = kind == .psbw || kind == .psgs
+        let H = lo ? 48 : ps ? 52 : 192
+        let bw = kind == .hgrbw || kind == .dhrbw || kind == .psbw
         let top = bw ? 2550 : 255, nch = bw ? 1 : 3
         var Wa = places, Ha = H, X0 = 0, Y0 = 0
         if fit {
             let p640 = screen.scbs.first.map { $0 & 0x80 != 0 } ?? screen.is640
-            let A = 5 * w, B = (p640 ? 16 : 8) * h
+            let A = (ps ? 13 : 5) * w, B = (ps ? (p640 ? 44 : 22) : (p640 ? 16 : 8)) * h
             if B <= A { Ha = max((2 * H * B + A) / (2 * A), 1); Y0 = (H - Ha) / 2 }
             else { Wa = max((2 * places * A + B) / (2 * B), 1); X0 = (places - Wa) / 2 }
         }
         let rows = (0..<h).map { y in (0..<w).map { x in comps(Int(screen.colour(x, y)) & 0xFFF) } }
-        let size = ["hgr": 8192, "hgrbw": 8192, "dhr": 16384, "dhrbw": 16384, "lores": 1024, "dlores": 2048][kind.rawValue]!
+        let size = ["hgr": 8192, "hgrbw": 8192, "dhr": 16384, "dhrbw": 16384, "lores": 1024, "dlores": 2048,
+                    "psbw": 576, "psgs": 1716][kind.rawValue]!
         var out = [UInt8](repeating: 0, count: size)
         var err = [[Int]](repeating: [Int](repeating: 0, count: places + 2), count: nch)
         for y in 0..<H {
@@ -76,7 +85,7 @@ public enum AppleIISave {
             for (i, c) in vals.enumerated() {
                 if !inside[i] {
                     for ch in 0..<nch { nxt[ch][i + 1] = 0; carry[ch] = 0 }
-                    dots += bw || lo ? [0] : kind == .hgr ? [0, 0] : [0, 0, 0, 0]
+                    dots += ps ? [bw ? 1 : 16] : bw || lo ? [0] : kind == .hgr ? [0, 0] : [0, 0, 0, 0]
                     continue
                 }
                 let pat = dither == 1 ? (2 * bayer[(y & 3) * 4 + (i & 3)] - 15) * (bw ? 80 : 5) : 0
@@ -87,10 +96,10 @@ public enum AppleIISave {
                     let on = v[0] >= 1275
                     p = [on ? 2550 : 0]; dots.append(on ? 1 : 0)
                 } else {
-                    let cands = kind == .hgr ? [0, 15, dotColour[2 * i], dotColour[2 * i + 1]] : Array(0..<16)
+                    let cands = kind == .hgr ? [0, 15, dotColour[2 * i], dotColour[2 * i + 1]] : ps ? Array(16..<24) : Array(0..<16)
                     let k = near(v, cands)
                     p = comps(Int(palette[cands[k]]))
-                    if lo { dots.append(cands[k]) }
+                    if lo || ps { dots.append(cands[k]) }
                     else if kind == .hgr { dots += [[0, 0], [1, 1], [1, 0], [0, 1]][k] }
                     else { let n = cands[k]; dots += [n >> 3 & 1, n >> 2 & 1, n >> 1 & 1, n & 1] }
                 }
@@ -106,6 +115,17 @@ public enum AppleIISave {
             }
             for ch in 0..<nch { nxt[ch][0] = 0; nxt[ch][places + 1] = 0 }
             err = nxt
+            if ps {
+                // 11 bytes a row, the leftmost dot in the top bit; a set bit is ink. Black &
+                // white has one plane (black where the dot is dark); colour has three, 572
+                // bytes each: yellow (4), magenta (2), cyan (1) of the colour's number.
+                for (i, d) in dots.enumerated() {
+                    let at = y * 11 + (i >> 3), bit = UInt8(0x80 >> (i & 7))
+                    let ink = bw ? (d == 0 ? 4 : 0) : d - 16
+                    for (plane, b) in [4, 2, 1].enumerated() where ink & b != 0 { out[plane * 572 + at] |= bit }
+                }
+                continue
+            }
             if lo {
                 for (i, n) in dots.enumerated() {
                     var c = toLoRes[n]
