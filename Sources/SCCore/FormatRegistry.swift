@@ -262,7 +262,26 @@ public enum FormatRegistry {
         raw("pi2", "Atari ST Degas, 640 mode (.PI2)", ".pi2") { try OtherSaves.degas($0, medium: true) },
         raw("neo", "Atari ST Neochrome (.NEO)", ".neo") { try OtherSaves.neochrome($0) },
         raw("sc5", "MSX2 Screen 5 (.SC5)", ".sc5") { try OtherSaves.msxScreen5($0) },
+        raw("pc1", "Atari ST Degas Elite, 320 mode (.PC1)", ".pc1") { try OtherSaves.degasElite($0, medium: false) },
+        raw("pc2", "Atari ST Degas Elite, 640 mode (.PC2)", ".pc2") { try OtherSaves.degasElite($0, medium: true) },
+        cpc("cpc0", "Amstrad CPC Mode 0 (.SCR)", mode: 0),
+        cpc("cpc1", "Amstrad CPC Mode 1 (.SCR)", mode: 1),
+        raw("sc7", "MSX2 Screen 7 (.SC7)", ".sc7") { try OtherSaves.msxScreen7($0) },
+        raw("sc8", "MSX2 Screen 8 (.SC8)", ".sc8") { try OtherSaves.msxScreen8($0) },
+        raw("macpaint", "MacPaint", ".mac") { try OtherSaves.macPaint($0) },
+        raw("pcx", "PC Paintbrush (.PCX)", ".pcx") { try OtherSaves.pcx($0) },
+        raw("ppm", "Portable Pixmap (.PPM)", ".ppm") { try OtherSaves.ppm($0) },
     ]
+
+    /// An Amstrad CPC screen (.SCR) and its colours in OCP Art Studio's .PAL file beside it.
+    static func cpc(_ id: String, _ name: String, mode: Int) -> SaveFormat {
+        SaveFormat(id: id, name: name, suffix: ".scr") { screen, url, _ in
+            let files = try OtherSaves.cpcScreen(screen, mode: mode, name: url.lastPathComponent)
+            try Data(files.scr).write(to: url)
+            let pal = url.deletingLastPathComponent().appendingPathComponent(OtherSaves.cpcPalName(url.lastPathComponent))
+            try Data(files.pal).write(to: pal)
+        }
+    }
 
     /// An Apple II screen: a binary file ($06, aux type $2000; LoRes $0400) or packed with
     /// PackBytes (\$08, aux type $4000 HiRes, $4001 Double HiRes). A Print Shop graphic: a
