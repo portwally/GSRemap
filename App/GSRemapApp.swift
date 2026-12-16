@@ -98,6 +98,10 @@ enum Snapshot {
         }
         model.trueColor = image
         model.fileName = name
+        // GSREMAP_SAVE=<save format id> picks that format in the Save formats list.
+        if let id = env["GSREMAP_SAVE"], let i = FormatRegistry.saveFormats.firstIndex(where: { $0.id == id }) {
+            model.saveIndex = i
+        }
         model.screen = Remapper.remap(image, options: RemapOptions(outputWidth: 320, outputHeight: 200))
         model.statistics = image.colourStatistics()
         model.zoom = -1   // 1/2 shrink: more of the picture fits the window

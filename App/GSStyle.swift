@@ -187,7 +187,16 @@ struct GSList: View {
     @Binding var selection: Int
     let rows: Int
     var onDoubleClick: (() -> Void)?
-    @State private var top = 0
+    @State private var top: Int
+
+    init(items: [String], selection: Binding<Int>, rows: Int, onDoubleClick: (() -> Void)? = nil) {
+        self.items = items
+        _selection = selection
+        self.rows = rows
+        self.onDoubleClick = onDoubleClick
+        // Opens with the chosen item in view, one row from the top where possible.
+        _top = State(initialValue: max(0, min(selection.wrappedValue - 1, items.count - rows)))
+    }
 
     private var maxTop: Int { max(0, items.count - rows) }
 
