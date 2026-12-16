@@ -599,14 +599,9 @@ final class AppModel: ObservableObject {
         }
     }
 
-    var errorDiffusionAllowed: Bool {
-        settings.mode != .multipalette && (prototype(for: settings.palette)?.isGrey ?? false)
-    }
-
     /// Keeps the palette and algorithm choices valid after the mode or palette changes.
     func normalise() {
         if prototype(for: settings.palette) == nil { settings.palette = .calculated }
-        if settings.algorithm == .errorDiffusion && !errorDiffusionAllowed { settings.algorithm = .patternDither }
     }
 
     func runRemap(quick: Bool) {

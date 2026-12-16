@@ -160,7 +160,10 @@ public enum Remapper {
             return
         }
 
-        // Colour: error diffusion is not offered, so it falls back to pattern dither.
+        if algorithm == .errorDiffusion {
+            diffuseColour(planes, lines: lines, entries: entries, into: &screen)
+            return
+        }
         let table = PatternTable(palette: entries, pattern: algorithm != .closestMatch)
         var cache = [UInt16](repeating: 0, count: 4096)
         var cached = [Bool](repeating: false, count: 4096)
@@ -176,6 +179,60 @@ public enum Remapper {
                 let byte = UInt8(truncatingIfNeeded: y & 1 == 0 ? cache[c] >> 8 : cache[c])
                 screen.pixels[i] = table.pixel(byte: byte, column: x)
             }
+        }
+    }
+
+    /// 8-bit channel value → display intensity: the original's 16-step table, interpolated, so
+    /// pictures and palette colours are compared (and errors carried) in one scale.
+    static let intensity8: [Int] = (0..<256).map { v in
+        let n = v / 17, f = v % 17
+        let a = ColorMath.intensity[n], b = ColorMath.intensity[min(15, n + 1)]
+        return a + (b - a) * f / 17
+    }
+
+    /// Colour error diffusion (not in the original, which diffused greys only): each pixel takes
+    /// the nearest colour its column may use — all 16 in 320 mode, the column's 4 in 640 mode,
+    /// the even or odd half of 8 in 640 dither mode — and the red, green and blue error goes on
+    /// to its neighbours (Floyd-Steinberg, serpentine).
+    static func diffuseColour(_ planes: Planes, lines: Range<Int>, entries: [UInt16], into screen: inout ScreenImage) {
+        let w = planes.width, n = entries.count
+        let pr = entries.map { ColorMath.intensity[ColorMath.red($0)] }
+        let pg = entries.map { ColorMath.intensity[ColorMath.green($0)] }
+        let pb = entries.map { ColorMath.intensity[ColorMath.blue($0)] }
+        // Slots each column may use; reserved ones (flag $8000) are left out unless all of them are.
+        func usable(_ range: Range<Int>) -> [Int] {
+            let free = range.filter { entries[$0] & PalettePrototype.reserved == 0 }
+            return free.isEmpty ? Array(range) : free
+        }
+        let evenSlots = usable(n == 8 ? 0..<4 : 0..<n), oddSlots = usable(n == 8 ? 4..<8 : 0..<n)
+        let lut = intensity8
+        var current = [[Int]](repeating: [Int](repeating: 0, count: w + 2), count: 3)
+        var next = current
+        for y in lines {
+            let leftToRight = (y - lines.lowerBound) & 1 == 0
+            var x = leftToRight ? 0 : w - 1
+            let step = leftToRight ? 1 : -1
+            for _ in 0..<w {
+                let i = y * w + x
+                // The wanted colour, kept within reach so a colour the palette lacks doesn't run away.
+                let r = min(255, max(0, lut[Int(planes.r[i])] + ((current[0][x + 1] + 8) >> 4)))
+                let g = min(255, max(0, lut[Int(planes.g[i])] + ((current[1][x + 1] + 8) >> 4)))
+                let b = min(255, max(0, lut[Int(planes.b[i])] + ((current[2][x + 1] + 8) >> 4)))
+                var best = 0, bestScore = Int.max
+                for s in x & 1 == 0 ? evenSlots : oddSlots {
+                    let score = 3 * abs(pr[s] - r) + 4 * abs(pg[s] - g) + 2 * abs(pb[s] - b)
+                    if score < bestScore { bestScore = score; best = s }
+                }
+                screen.pixels[i] = UInt8(n == 8 ? best & 3 : best)
+                let er = r - pr[best], eg = g - pg[best], eb = b - pb[best]
+                current[0][x + 1 + step] += er * 7; current[1][x + 1 + step] += eg * 7; current[2][x + 1 + step] += eb * 7
+                next[0][x + 1 - step] += er * 3; next[1][x + 1 - step] += eg * 3; next[2][x + 1 - step] += eb * 3
+                next[0][x + 1] += er * 5; next[1][x + 1] += eg * 5; next[2][x + 1] += eb * 5
+                next[0][x + 1 + step] += er; next[1][x + 1 + step] += eg; next[2][x + 1 + step] += eb
+                x += step
+            }
+            swap(&current, &next)
+            for c in 0..<3 { for k in 0..<next[c].count { next[c][k] = 0 } }
         }
     }
 

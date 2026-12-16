@@ -139,8 +139,7 @@ struct RemapDialog: View {
             VStack(alignment: .leading, spacing: 3) {
                 Text("Rendering algorithm").font(GS.font).foregroundColor(.black).underline()
                 ForEach(RenderAlgorithm.allCases, id: \.rawValue) { algorithm in
-                    GSRadio(title: algorithm.title, selected: model.settings.algorithm == algorithm,
-                            enabled: algorithm != .errorDiffusion || model.errorDiffusionAllowed) {
+                    GSRadio(title: algorithm.title, selected: model.settings.algorithm == algorithm) {
                         model.settings.algorithm = algorithm
                     }
                 }

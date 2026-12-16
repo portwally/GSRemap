@@ -53,8 +53,8 @@ struct HelpDialog: View {
                 to screen). Its dialog chooses the graphic mode (320, 640, 640 dither mode, or a \
                 palette for every line), the palette (calculated for the picture, the default, \
                 greys, another picture's, or a stored one), the rendering (closest color, a \
-                pattern, or error diffusion) and the size. Error diffusion is offered with \
-                grayscale and black & white palettes.
+                pattern, or error diffusion) and the size. Error diffusion works with every \
+                palette and mode; the original offered it for grays only.
 
                 Quick remap ignores the options and gives a one-screen preview.
                 """),

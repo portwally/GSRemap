@@ -69,7 +69,8 @@ xcodebuild -project GSRemap.xcodeproj -scheme GSRemap -derivedDataPath .build/xc
 
 Working: Remap (320, 640, 640 dither, multipalette; default, greyscale, calculated,
 stored, current and "Get other" palettes; closest match, pattern dither, error
-diffusion; scaling and clipping), Quick remap, mirror/flip/rotate.
+diffusion, in colour too, which the original kept for greys; scaling and clipping), Quick
+remap, mirror/flip/rotate.
 
 Image window, as in SuperConvert: an info bar with four pop-up menus (image type with
 320- or 640-sized pixels, zoom from 1/8 to 8X, selection or pixel peek tool, and the actions
