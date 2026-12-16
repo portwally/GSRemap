@@ -38,7 +38,7 @@ public enum RenderAlgorithm: Int, CaseIterable {
 
 /// Technique used to build palettes in multipalette mode ("Get other…" in that mode).
 public enum MultipaletteOption: Int, CaseIterable {
-    case standard = 0, max8, optimized, zones, zonesMax8
+    case standard = 0, max8, optimized, zones, zonesMax8, perLine
 
     public var title: String {
         switch self {
@@ -47,6 +47,7 @@ public enum MultipaletteOption: Int, CaseIterable {
         case .optimized: return "Optimized palette selection (takes forever)"
         case .zones: return "Zone division"
         case .zonesMax8: return "Zone division, maximum 8 palettes"
+        case .perLine: return "A palette for every line (3200 colors)"
         }
     }
 

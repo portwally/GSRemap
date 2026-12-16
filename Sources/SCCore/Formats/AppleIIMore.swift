@@ -196,7 +196,8 @@ extension ScreenImage {
         let tables = palettes.count > 16 ? Array(palettes[min(t, palettes.count - 1)..<min(max(b, t + 1), palettes.count)]) : palettes
         var s = ScreenImage(width: r - l, height: b - t, is640: is640, palettes: tables.isEmpty ? palettes : tables)
         for y in t..<b {
-            s.scbs[y - t] = scbs[y]
+            // (A table a line: renumbered, so 16 lines or fewer still pick their own.)
+            s.scbs[y - t] = palettes.count > 16 ? scbs[y] & 0xF0 | UInt8((y - t) & 15) : scbs[y]
             for x in l..<r { s.pixels[(y - t) * (r - l) + (x - l)] = pixels[y * width + x] }
         }
         return s

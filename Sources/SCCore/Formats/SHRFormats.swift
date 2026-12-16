@@ -225,7 +225,8 @@ public enum SHRFormats {
         var body: [UInt8] = []
         putWord(&body, screen.is640 ? 0x80 : 0x00)
         putWord(&body, screen.width)
-        let tables = screen.palettes.count > 16 ? [screen.palettes[0]] : screen.palettes
+        // A palette for every line: MAIN gets the first 16 (what the SCBs name), MULTIPAL all.
+        let tables = screen.palettes.count > 16 ? Array(screen.palettes.prefix(16)) : screen.palettes
         putWord(&body, tables.count)
         for t in tables { for c in t { putWord(&body, Int(c)) } }
         putWord(&body, screen.height)

@@ -10,7 +10,8 @@ import UniformTypeIdentifiers
 //             out.rgb: raw RGB at the picture's size, for checks against MegaconvertGS)
 //   sc4 remap <picture> <out> [--mode 320|640|640d|multi] [--palette default|gray|calc|other:N]
 //                             [--alg closest|pattern|error] [--size WxH] [--quick]
-// <out> ends in .png (preview) or .c1 / .packed / .apf / .pw (SHR formats).
+//                             [--tech standard|max8|optimized|zones|zones8|lines]
+// <out> ends in .png (preview) or .c1 / .packed / .apf / .pw / .3200 / .dg (SHR formats).
 
 func fail(_ message: String) -> Never {
     FileHandle.standardError.write(Data((message + "\n").utf8))
@@ -45,6 +46,8 @@ func write(_ screen: ScreenImage, to path: String) throws {
     case "c1": try Data(try SHRFormats.saveScreen(screen)).write(to: url)
     case "packed": try Data(try SHRFormats.savePacked(screen)).write(to: url)
     case "pw": try Data(SHRFormats.savePaintWorks(screen)).write(to: url)
+    case "3200": try Data(try SHRFormats.save3200(screen)).write(to: url)
+    case "dg": try Data(try IIgsFormats.saveDreamGrafix(screen)).write(to: url)
     default: try Data(SHRFormats.saveApplePreferred(screen)).write(to: url)
     }
 }
@@ -152,6 +155,7 @@ do {
         var algorithm = RenderAlgorithm.patternDither
         var size: (Int, Int)?
         var quick = false
+        var technique = MultipaletteOption.standard
         while !args.isEmpty {
             let flag = args.removeFirst()
             switch flag {
@@ -164,6 +168,15 @@ do {
                 default: mode = .mode320
                 }
             case "--palette": palette = args.removeFirst()
+            case "--tech":
+                switch args.removeFirst() {
+                case "max8": technique = .max8
+                case "optimized": technique = .optimized
+                case "zones": technique = .zones
+                case "zones8": technique = .zonesMax8
+                case "lines": technique = .perLine
+                default: technique = .standard
+                }
             case "--alg":
                 switch args.removeFirst() {
                 case "closest": algorithm = .closestMatch
@@ -198,8 +211,9 @@ do {
             prototype = .calculated(mode)
         }
         let natural = Remapper.naturalSize(of: image, mode: mode)
-        let options = RemapOptions(mode: mode, prototype: prototype, algorithm: algorithm,
+        var options = RemapOptions(mode: mode, prototype: prototype, algorithm: algorithm,
                                    outputWidth: size?.0 ?? natural.width, outputHeight: size?.1 ?? natural.height)
+        options.multipalette = technique
         let started = Date()
         let screen = Remapper.remap(image, options: options)
         print("remapped to \(screen.width)x\(screen.height) in \(String(format: "%.2f", Date().timeIntervalSince(started)))s")

@@ -242,6 +242,7 @@ public enum Remapper {
     /// The original's selection code is not ported one for one: zones are seeded evenly,
     /// then lines migrate to whichever palette suits them best.
     static func remapMultipalette(_ planes: Planes, options: RemapOptions) -> ScreenImage {
+        if options.multipalette == .perLine { return remapPerLine(planes, options: options) }
         let h = planes.height
         let count = min(options.multipalette.maxPalettes, h)
         var prototype = options.prototype.entries
@@ -314,6 +315,28 @@ public enum Remapper {
             render(planes, lines: y..<end, entries: tables[owner[y]], algorithm: algorithm, into: &screen)
             for line in y..<end { screen.scbs[line] = UInt8(owner[y]) }
             y = end
+        }
+        return screen
+    }
+
+    /// "3200 colors" (not in the original): every line gets the palette calculated from its
+    /// own colours, and is rendered with it as a multipalette run of one line (so error
+    /// diffusion, as there, carries along the line only). The SCBs number the lines 0-15 in
+    /// turn; the colours come from the line's own table (ScreenImage.paletteIndex).
+    static func remapPerLine(_ planes: Planes, options: RemapOptions) -> ScreenImage {
+        let h = planes.height
+        var prototype = options.prototype.entries
+        if prototype.count != 16 { prototype = PalettePrototype.calculated(.mode320).entries }
+        var tables: [[UInt16]] = []
+        for y in 0..<h {
+            tables.append(PaletteCalculator.calculate(prototype: prototype, histogram: histogram(planes, lines: y..<(y + 1))))
+        }
+        // Up to 16 lines: as many tables as lines, picked by the SCBs (ScreenImage reads them).
+        var screen = ScreenImage(width: planes.width, height: h, is640: false,
+                                 palettes: tables.map { colourTable($0) })
+        for y in 0..<h {
+            render(planes, lines: y..<(y + 1), entries: tables[y], algorithm: options.algorithm, into: &screen)
+            screen.scbs[y] = UInt8(y & 15)
         }
         return screen
     }

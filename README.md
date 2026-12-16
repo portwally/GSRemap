@@ -67,7 +67,8 @@ xcodebuild -project GSRemap.xcodeproj -scheme GSRemap -derivedDataPath .build/xc
 
 ## Status
 
-Working: Remap (320, 640, 640 dither, multipalette; default, greyscale, calculated,
+Working: Remap (320, 640, 640 dither, multipalette, with a palette for every line (3200
+colours) as a technique the original didn't have; default, greyscale, calculated,
 stored, current and "Get other" palettes; closest match, pattern dither, error
 diffusion, in colour too, which the original kept for greys; scaling and clipping), Quick
 remap, mirror/flip/rotate.

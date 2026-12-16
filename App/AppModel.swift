@@ -134,7 +134,8 @@ final class AppModel: ObservableObject {
         guard hasImage else { return "No image" }
         let name = fileName.count > 31 ? String(fileName.prefix(30)) + "\u{2026}" : fileName
         guard let screen else { return "\(name) (???)" }
-        let tables = screen.palettes.count > 16 ? 16 : (screen.scbs.map { Int($0 & 15) }.max() ?? 0) + 1
+        // A palette for every line (3200 colors): as many as there are.
+        let tables = screen.palettes.count > 16 ? screen.palettes.count : (screen.scbs.map { Int($0 & 15) }.max() ?? 0) + 1
         return "\(name) (\(screen.is640 ? "640" : "320"),\(tables < 10 ? " " : "")\(tables))"
     }
 
