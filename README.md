@@ -22,7 +22,7 @@ what you get.
 
 ![Remap dialog with a clipped picture](docs/screenshots/remap-clipped.png)
 
-A landscape remapped to 640 x 200 dither mode with the default palette.
+Nyhavn in Copenhagen remapped to 640 x 200 dither mode with the default palette.
 
 ![640 dither mode result](docs/screenshots/640-dither.png)
 
@@ -37,9 +37,11 @@ The True color menu with its filters.
 
 ![True color menu](docs/screenshots/filters-menu.png)
 
-A tree silhouette as a monochrome image made with error diffusion.
+A house in Burano as a monochrome image made with error diffusion.
 
 ![Monochrome image](docs/screenshots/monochrome.png)
+
+Photos in these screenshots from Unsplash: macaw by Kaitlin Dowis, feathers by Zdeněk Macháček, Nyhavn by LePei Visual, Burano by Katy Cao.
 
 ## Layout
 

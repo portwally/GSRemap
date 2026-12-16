@@ -87,14 +87,23 @@ enum Snapshot {
 
     static func run(to path: String, demo: String?) {
         let model = AppModel()
-        // GSREMAP_PHOTO=<Apple IIgs picture> GSREMAP_NAME=<title> use a real picture instead of the drawn sunset.
+        // GSREMAP_PHOTO=<Apple IIgs picture, PNG or JPEG> GSREMAP_NAME=<title> use a real picture
+        // instead of the drawn sunset.
         var image = demoPicture()
         var name = "Sunset"
         let env = ProcessInfo.processInfo.environment
-        if let photo = env["GSREMAP_PHOTO"], let data = FileManager.default.contents(atPath: photo),
-           let loaded = try? SHRFormats.loadAny([UInt8](data)) {
-            image = loaded.toTrueColor()
-            name = env["GSREMAP_NAME"] ?? name
+        if let photo = env["GSREMAP_PHOTO"] {
+            let url = URL(fileURLWithPath: photo)
+            if ["png", "jpg", "jpeg"].contains(url.pathExtension.lowercased()) {
+                if let loaded = try? ModernImage.load(url) {
+                    image = loaded
+                    name = env["GSREMAP_NAME"] ?? name
+                }
+            } else if let data = FileManager.default.contents(atPath: photo),
+                      let loaded = try? SHRFormats.loadAny([UInt8](data)) {
+                image = loaded.toTrueColor()
+                name = env["GSREMAP_NAME"] ?? name
+            }
         }
         model.trueColor = image
         model.fileName = name
