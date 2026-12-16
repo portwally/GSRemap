@@ -27,7 +27,7 @@ public struct LoadCategory: Identifiable {
 }
 
 public enum SaveOptionsKind {
-    case none, icon, iconResource, hex, appleII
+    case none, icon, iconResource, hex, appleII, macIcon
 }
 
 /// One line in the Save formats window.
@@ -197,12 +197,12 @@ public enum FormatRegistry {
         }
     }
 
-    static func modernSave(_ id: String, _ name: String, _ ext: String, _ type: UTType) -> SaveFormat {
+    static func modernSave(_ id: String, _ name: String, _ ext: String, _ type: UTType, quality: Double? = nil) -> SaveFormat {
         SaveFormat(id: id, name: name, suffix: "." + ext) { screen, url, _ in
             guard let image = ModernImage.cgImage(screen) else {
                 throw FormatError.unsupported("Can't render the screen image.")
             }
-            try ModernImage.save(image, to: url, type: type)
+            try ModernImage.save(image, to: url, type: type, quality: quality)
         }
     }
 
@@ -240,6 +240,11 @@ public enum FormatRegistry {
         modernSave("png", "PNG (Portable Network Graphics)", "png", .png),
         modernSave("tiff", "TIFF (Tagged Image File Format)", "tiff", .tiff),
         modernSave("bmp", "BMP (Windows bitmap)", "bmp", .bmp),
+        modernSave("jpeg", "JPEG (JFIF)", "jpg", .jpeg, quality: 0.95),
+        modernSave("heic", "HEIC (High Efficiency Image)", "heic", .heic, quality: 0.95),
+        SaveFormat(id: "icns", name: "Mac icon (.icns)", suffix: ".icns", options: .macIcon) { screen, url, options in
+            try Data(try OtherSaves.macIcon(screen, whiteIsTransparent: options.whiteIsTransparent)).write(to: url)
+        },
         appleII("hgr", "Apple II HiRes color", .hgr, packed: false),
         appleII("hgrbw", "Apple II HiRes black & white", .hgrbw, packed: false),
         appleII("dhr", "Apple II Double HiRes color", .dhr, packed: false),
@@ -252,6 +257,11 @@ public enum FormatRegistry {
         appleII("dhrbwp", "Apple II Double HiRes b & w, packed", .dhrbw, packed: true),
         appleII("psbw", "Print Shop B & W graphic", .psbw, packed: false),
         appleII("psgs", "Print Shop IIgs color graphic", .psgs, packed: false),
+        raw("iff", "Amiga IFF (FORM ILBM)", ".iff") { OtherSaves.amigaIFF($0) },
+        raw("pi1", "Atari ST Degas, 320 mode (.PI1)", ".pi1") { try OtherSaves.degas($0, medium: false) },
+        raw("pi2", "Atari ST Degas, 640 mode (.PI2)", ".pi2") { try OtherSaves.degas($0, medium: true) },
+        raw("neo", "Atari ST Neochrome (.NEO)", ".neo") { try OtherSaves.neochrome($0) },
+        raw("sc5", "MSX2 Screen 5 (.SC5)", ".sc5") { try OtherSaves.msxScreen5($0) },
     ]
 
     /// An Apple II screen: a binary file ($06, aux type $2000; LoRes $0400) or packed with

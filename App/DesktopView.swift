@@ -359,6 +359,9 @@ struct DesktopView: View {
                     GSRadio(title: "Keep the picture's proportions", selected: model.saveOptions.appleIIKeepProportions) {
                         model.saveOptions.appleIIKeepProportions = true
                     }
+                case .macIcon:
+                    GSCheckbox(title: "White is transparent", isOn: $model.saveOptions.whiteIsTransparent)
+                    Text("Made at every size from 16 to 1024 pixels.").font(GS.font).foregroundColor(.black)
                 case .none:
                     EmptyView()
                 }

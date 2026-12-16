@@ -34,5 +34,7 @@ targets:
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         CODE_SIGN_STYLE: Automatic
         CODE_SIGN_IDENTITY: "-"
+        "CODE_SIGN_IDENTITY[sdk=macosx*]": "Apple Development"
+        DEVELOPMENT_TEAM: ZFE2VJD462
         SWIFT_VERSION: "5.0"
         ENABLE_HARDENED_RUNTIME: YES

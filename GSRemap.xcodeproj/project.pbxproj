@@ -28,6 +28,7 @@
 		6EF4C791B03876E855961A67 /* PatternTable.swift in Sources */ = {isa = PBXBuildFile; fileRef = 97511CD629ABC79F530FBC85 /* PatternTable.swift */; };
 		6F7323839091EFC5B7BEACB5 /* PrintChar21.ttf in Resources */ = {isa = PBXBuildFile; fileRef = B43EEE10F07960386B61046E /* PrintChar21.ttf */; };
 		72E839C92BD520957EC3700A /* TrueColorImage.swift in Sources */ = {isa = PBXBuildFile; fileRef = F60BA77B40F3AAAC2CEB94CC /* TrueColorImage.swift */; };
+		733F477740E6DE3DCC6EF57F /* OtherSaves.swift in Sources */ = {isa = PBXBuildFile; fileRef = 427B803D3A1DCDAF0FC424C1 /* OtherSaves.swift */; };
 		88C0D57B081A7C1E039AA09E /* IIgsFormats.swift in Sources */ = {isa = PBXBuildFile; fileRef = 890114DD12564BD0D2FCFC92 /* IIgsFormats.swift */; };
 		8C05DA8CE441B712FB254B6B /* TextGlyphs.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA3822CF082899E32EE93251 /* TextGlyphs.swift */; };
 		8E36DC70EA7D1ABB6B5E56E8 /* IIgsIcons.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8311B0C8C913A0B95C399851 /* IIgsIcons.swift */; };
@@ -73,6 +74,7 @@
 		36B70F58711407CE3C053857 /* ModernImage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModernImage.swift; sourceTree = "<group>"; };
 		37432F5F79B6EB1E00D376F6 /* ImageWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImageWindow.swift; sourceTree = "<group>"; };
 		3DBDC0B460813AEE15965A22 /* PCAndUnix.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PCAndUnix.swift; sourceTree = "<group>"; };
+		427B803D3A1DCDAF0FC424C1 /* OtherSaves.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OtherSaves.swift; sourceTree = "<group>"; };
 		44B0CFD24860A2270B3453ED /* Filters.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Filters.swift; sourceTree = "<group>"; };
 		52E003F650A30B91B7C647BD /* GSStyle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GSStyle.swift; sourceTree = "<group>"; };
 		57DA0E5EA58D4AA87A0EC3DE /* MorePlatforms.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MorePlatforms.swift; sourceTree = "<group>"; };
@@ -150,6 +152,7 @@
 				36B70F58711407CE3C053857 /* ModernImage.swift */,
 				57DA0E5EA58D4AA87A0EC3DE /* MorePlatforms.swift */,
 				1D95F7B8688279498488C9AC /* OtherPlatforms.swift */,
+				427B803D3A1DCDAF0FC424C1 /* OtherSaves.swift */,
 				3DBDC0B460813AEE15965A22 /* PCAndUnix.swift */,
 				C15EC8D8109A706814EFF649 /* SaveFormats.swift */,
 				6A38E96724E78B28DA687FF7 /* SHRFormats.swift */,
@@ -260,6 +263,7 @@
 				LastUpgradeCheck = 1430;
 				TargetAttributes = {
 					D88070A5E32DD47DF5DB8A73 = {
+						DevelopmentTeam = ZFE2VJD462;
 						ProvisioningStyle = Automatic;
 					};
 				};
@@ -337,6 +341,7 @@
 				4093B21A0F72A46C79F12B4D /* MonoImage.swift in Sources */,
 				E65F33047954CA8CD22BE686 /* MorePlatforms.swift in Sources */,
 				E3EF1F7D89E3A884085CFCD1 /* OtherPlatforms.swift in Sources */,
+				733F477740E6DE3DCC6EF57F /* OtherSaves.swift in Sources */,
 				186B18FDE39F112E7FD1C246 /* PCAndUnix.swift in Sources */,
 				13677D1E394A7C868C3D993F /* PackBytes.swift in Sources */,
 				E68E336FA177BF1C0E44B5DD /* PaletteCalculator.swift in Sources */,
@@ -385,9 +390,11 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_IDENTITY = "-";
+				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
 				CURRENT_PROJECT_VERSION = 7;
+				DEVELOPMENT_TEAM = ZFE2VJD462;
 				ENABLE_HARDENED_RUNTIME = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = "GS Remap";
@@ -533,9 +540,11 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_IDENTITY = "-";
+				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
 				CURRENT_PROJECT_VERSION = 7;
+				DEVELOPMENT_TEAM = ZFE2VJD462;
 				ENABLE_HARDENED_RUNTIME = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = "GS Remap";

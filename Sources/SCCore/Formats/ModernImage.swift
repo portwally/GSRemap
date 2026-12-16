@@ -58,11 +58,13 @@ public enum ModernImage {
         cgImage(width: image.width, height: image.height, rgba: image.rgba())
     }
 
-    public static func save(_ image: CGImage, to url: URL, type: UTType) throws {
+    /// quality: 0-1 for formats that lose detail (JPEG, HEIC).
+    public static func save(_ image: CGImage, to url: URL, type: UTType, quality: Double? = nil) throws {
         guard let destination = CGImageDestinationCreateWithURL(url as CFURL, type.identifier as CFString, 1, nil) else {
             throw FormatError.unsupported("Can't create \(url.lastPathComponent).")
         }
-        CGImageDestinationAddImage(destination, image, nil)
+        let properties = quality.map { [kCGImageDestinationLossyCompressionQuality: $0] as CFDictionary }
+        CGImageDestinationAddImage(destination, image, properties)
         guard CGImageDestinationFinalize(destination) else {
             throw FormatError.unsupported("Can't write \(url.lastPathComponent).")
         }

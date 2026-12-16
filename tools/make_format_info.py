@@ -51,6 +51,14 @@ SAVE_OWN = {
     "png": "PNG: a PNG file for today’s computers, written by macOS." + SQUARE,
     "tiff": "TIFF: a TIFF file for desktop publishing and other programs, written by macOS." + SQUARE,
     "bmp": "BMP: a Windows bitmap for today’s computers, written by macOS." + SQUARE,
+    "jpeg": "JPEG: the usual format for photographs and the web, written by macOS at high quality. It loses a little detail, which shows most around single pixels; PNG keeps every one." + SQUARE,
+    "heic": "HEIC: Apple’s High Efficiency Image format, smaller than JPEG at the same quality, written by macOS. It loses a little detail, as JPEG does." + SQUARE,
+    "icns": "Mac icon: an .icns file for a Mac app, folder or file, with the picture at every size from 16 x 16 to 1024 x 1024 pixels.\nThe picture is drawn as it looks (square pixels), centred in a square with a clear margin; enlarged it keeps sharp pixels, reduced it is smoothed. Save options can make white transparent.",
+    "iff": "Amiga IFF: an Interleaved Bitmap (FORM ILBM) for the Amiga and the many programs that read IFF, packed with ByteRun1.\nThe colors stay exactly as they are: a picture with one palette keeps its 16 colors in their order (4 bit planes; the Amiga’s colors are 12-bit like the IIgs’s), several palettes become one color map of the colors used (up to 256), and more colors a 24-bit picture. 640 mode is marked as Amiga high resolution.",
+    "pi1": "Atari ST Degas low resolution (.PI1): 320 x 200 in 16 colors, 32034 bytes, as Degas and most ST programs read it.\nThe picture must be a 320 mode screen with one palette, 320 x 200 at most (a smaller one sits at the top left). Each color keeps the STE’s 16 levels a channel; a plain ST shows 8 of them.",
+    "pi2": "Atari ST Degas medium resolution (.PI2): 640 x 200 in 4 colors, 32034 bytes.\nThe picture must be a 640 mode screen with one palette whose four colors are the same in every column (640 mode, not 640 dither mode), 640 x 200 at most. Each color keeps the STE’s 16 levels a channel; a plain ST shows 8 of them.",
+    "neo": "Atari ST Neochrome (.NEO): a 128-byte header and the ST screen, 32128 bytes.\nA 320 mode screen with one palette saves in low resolution (16 colors), a 640 mode screen with its four colors the same in every column in medium resolution (4 colors); 320 or 640 x 200 at most. Each color keeps the STE’s 16 levels a channel; a plain ST shows 8 of them.",
+    "sc5": "MSX2 Screen 5 (.SC5): 256 x 212 in 16 colors, as MSX-BASIC’s BSAVE writes it with the palette (30375 bytes).\nThe picture must use one palette (any mode). The IIgs screen is stretched over the whole MSX2 screen, each MSX2 pixel taking the IIgs pixel under it, and each color is rounded to the MSX2’s 8 levels a channel.",
 }
 
 def entries(pairs, own, by_id, table, texts):
