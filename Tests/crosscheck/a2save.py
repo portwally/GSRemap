@@ -17,7 +17,7 @@ tmp = tempfile.mkdtemp()
 PICTURES = [("S320.c1", "c1"), ("S640.c1", "c1"), ("apple/HGR.PIC", "hgr"), ("apple/DHR.PIC", "dhr"),
             ("apple/DHRBW.PIC", "dhrbw"), ("apple/HGRBW.PIC", "hgrbw"), ("newfmt/LORES", "lores"),
             ("newfmt/DLORES", "dlores"), ("apple/PSGS.GR", "psgs"), ("apple/PSBW.GR", "psbw")]
-FORMATS = ["hgr", "hgrbw", "dhr", "dhrbw", "lores", "dlores", "hgrp", "hgrbwp", "dhrp", "dhrbwp", "psbw", "psgs"]
+FORMATS = ["hgr", "hgrbw", "dhr", "dhrbw", "lores", "dlores", "hgrp", "hgrbwp", "dhrp", "dhrbwp", "psbw", "psgs", "pspanel"]
 # A Print Shop graphic saved in its own format gives back its bytes (the 572 or 1716 of the
 # picture; black & white has 4 spare bytes after them).
 SAME = {("apple/PSGS.GR", "psgs"): 1716, ("apple/PSBW.GR", "psbw"): 572}

@@ -99,6 +99,7 @@ public enum FormatRegistry {
             screen("drm3200", "DreamGrafix \"3200 color\" screen") { try IIgsFormats.loadDreamGrafix3200($0) },
             screen("pwgold", "Paintworks Gold 640 mode files") { try IIgsFormats.loadPaintworksGold($0) },
             screen("psgs", "Print Shop IIgs color graphic") { try IIgsFormats.loadPrintShopGS($0) },
+            trueColor("pspanel", "Print Shop IIgs full panel") { try IIgsFormats.loadPrintShopPanel($0) },
             LoadFormat(id: "cgt", name: "PS IIgs built-in (GRAPHIC.CGT0-7)", trueColor: false) {
                 try IIgsFormats.loadPrintShopLibrary(try bytes($0))
             },
@@ -109,7 +110,6 @@ public enum FormatRegistry {
             trueColor("ceyes", "ComputerEyes GS raw data file") { try IIgsFormats.loadComputerEyes($0) },
             screen("3200", "\"3200 color\" uncompressed picture") { try SHRFormats.load3200($0) },
             screen("3200c", "\"3200 color\" compressed picture") { try IIgsFormats.load3200Compressed($0) },
-            trueColor("pspanel", "Print Shop IIgs full panel") { try IIgsFormats.loadPrintShopPanel($0) },
         ]),
         LoadCategory(id: "st", name: "Atari ST", formats: [
             screenOrMono("degas", "Degas (.PI1, .PI2, .PI3)") { try AtariFormats.loadDegas($0) },
@@ -258,6 +258,7 @@ public enum FormatRegistry {
         appleII("dhrbwp", "Apple II Double HiRes b & w, packed", .dhrbw, packed: true),
         appleII("psbw", "Print Shop B & W graphic", .psbw, packed: false),
         appleII("psgs", "Print Shop IIgs color graphic", .psgs, packed: false),
+        appleII("pspanel", "Print Shop IIgs full panel", .pspanel, packed: false),
         raw("iff", "Amiga IFF (FORM ILBM)", ".iff") { OtherSaves.amigaIFF($0) },
         raw("pi1", "Atari ST Degas, 320 mode (.PI1)", ".pi1") { try OtherSaves.degas($0, medium: false) },
         raw("pi2", "Atari ST Degas, 640 mode (.PI2)", ".pi2") { try OtherSaves.degas($0, medium: true) },
@@ -288,10 +289,11 @@ public enum FormatRegistry {
 
     /// An Apple II screen: a binary file ($06, aux type $2000; LoRes $0400) or packed with
     /// PackBytes (\$08, aux type $4000 HiRes, $4001 Double HiRes). A Print Shop graphic: a
-    /// binary file with aux type $5800 (black & white) or $F8, aux type $C323 (Print Shop IIgs).
+    /// binary file with aux type $5800 (black & white) or $F8, aux type $C323 (Print Shop IIgs);
+    /// a full panel $F8, aux type $C324.
     static func appleII(_ id: String, _ name: String, _ kind: AppleIISave.Kind, packed: Bool) -> SaveFormat {
         let lo = kind == .lores || kind == .dlores
-        let suffix = kind == .psbw ? "#065800" : kind == .psgs ? "#F8C323"
+        let suffix = kind == .psbw ? "#065800" : kind == .psgs ? "#F8C323" : kind == .pspanel ? "#F8C324"
             : packed ? (kind == .hgr || kind == .hgrbw ? "#084000" : "#084001") : lo ? "#060400" : "#062000"
         return SaveFormat(id: id, name: name, suffix: suffix, options: .appleII) { screen, url, options in
             let data = AppleIISave.encode(screen, kind, dither: options.appleIIDither, fit: options.appleIIKeepProportions)

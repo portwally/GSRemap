@@ -91,7 +91,25 @@ final class SaveTests: XCTestCase {
         XCTAssertEqual(try IIgsFormats.loadPrintShop(mono).pixels, s.pixels)
 
         let suffixes = FormatRegistry.saveFormats.filter { $0.id.hasPrefix("ps") }.map(\.suffix)
-        XCTAssertEqual(suffixes, ["#065800", "#F8C323"])
+        XCTAssertEqual(suffixes, ["#065800", "#F8C323", "#F8C324"])
+    }
+
+    /// A picture in the eight colours, 440 x 364, saves as a full panel dot for dot and
+    /// loads back in those colours; all white paper keeps one (empty) black plane.
+    func testPrintShopPanelRoundTrip() throws {
+        var s = ScreenImage(width: 440, height: 364, is640: false)
+        for i in 0..<s.pixels.count { s.pixels[i] = IIgsFormats.printShopColours[(i / 7 + i / 440 / 9) & 7] }
+        let file = AppleIISave.encode(s, .pspanel)
+        XCTAssertEqual(file[0], 0xFE)
+        let t = try IIgsFormats.loadPrintShopPanel(file)
+        for (x, y) in [(0, 0), (5, 0), (13, 2), (439, 363), (200, 100)] {
+            let c = ColorMath.rgb8(ScreenImage.standard320[Int(s.pixels[y * 440 + x])])
+            let p = t.pixel(x, y)
+            XCTAssertEqual([p.r, p.g, p.b], [c.0, c.1, c.2], "dot \(x), \(y)")
+        }
+        let white = AppleIISave.encode(ScreenImage(width: 440, height: 364, is640: false, palettes: [[UInt16](repeating: 0xFFF, count: 16)]), .pspanel)
+        XCTAssertEqual(white[0], 0x80)
+        XCTAssertEqual(white, [0x80, 0x80, 0x34, 0x4E, 0])   // (its 20020 zeros: one $80 run)
     }
 
     /// Keeping its proportions, a full 320 x 200 screen takes 83 of the 88 dots across

@@ -4,9 +4,10 @@ import Foundation
 /// test/check_a2save.py, which both programs match byte for byte): HiRes and Double HiRes
 /// (colour or black & white), LoRes and Double LoRes, plain or packed with PackBytes, and
 /// Print Shop graphics (88 x 52 on white paper: black & white for the Apple II's Print Shop,
-/// 8 colours for Print Shop IIgs).
+/// 8 colours for Print Shop IIgs), and Print Shop IIgs full panels (440 x 364, packed as
+/// Print Shop IIgs packs them; MegaconvertGS's src/PanelSave.s).
 public enum AppleIISave {
-    public enum Kind: String { case hgr, hgrbw, dhr, dhrbw, lores, dlores, psbw, psgs }
+    public enum Kind: String { case hgr, hgrbw, dhr, dhrbw, lores, dlores, psbw, psgs, pspanel }
 
     /// The 16 Apple II colours, then (16-23) Print Shop IIgs's eight in its own order
     /// (yellow 4, magenta 2, cyan 1): white, blue, red, purple, yellow, green, orange, black.
@@ -36,26 +37,30 @@ public enum AppleIISave {
     /// pixels it covers; then error diffusion (dither 0), a 4 x 4 Bayer pattern (1) or
     /// nothing (2), and the closest colour. A Print Shop graphic is 88 x 52 dots, each
     /// shaped like a 320 mode pixel when the picture keeps its proportions (88 : 52 is
-    /// 22 : 13), and outside the picture it is white paper (no ink) rather than black.
+    /// 22 : 13), and outside the picture it is white paper (no ink) rather than black. A full
+    /// panel is the same at 440 x 364 dots, its shape taken as 23 : 19 (110 : 91 rounded, as
+    /// MegaconvertGS's 16-bit arithmetic needs), saved as `panelFile` packs it.
     public static func encode(_ screen: ScreenImage, _ kind: Kind, dither: Int = 0, fit: Bool = false) -> [UInt8] {
         let w = screen.width, h = screen.height
         let places = ["hgr": 140, "hgrbw": 280, "dhr": 140, "dhrbw": 560, "lores": 40, "dlores": 80,
-                      "psbw": 88, "psgs": 88][kind.rawValue]!
+                      "psbw": 88, "psgs": 88, "pspanel": 440][kind.rawValue]!
         let lo = kind == .lores || kind == .dlores
-        let ps = kind == .psbw || kind == .psgs
-        let H = lo ? 48 : ps ? 52 : 192
+        let panel = kind == .pspanel
+        let ps = kind == .psbw || kind == .psgs || panel
+        let H = lo ? 48 : panel ? 364 : ps ? 52 : 192
         let bw = kind == .hgrbw || kind == .dhrbw || kind == .psbw
         let top = bw ? 2550 : 255, nch = bw ? 1 : 3
         var Wa = places, Ha = H, X0 = 0, Y0 = 0
         if fit {
             let p640 = screen.scbs.first.map { $0 & 0x80 != 0 } ?? screen.is640
-            let A = (ps ? 13 : 5) * w, B = (ps ? (p640 ? 44 : 22) : (p640 ? 16 : 8)) * h
+            let A = (panel ? 19 : ps ? 13 : 5) * w
+            let B = (panel ? (p640 ? 46 : 23) : ps ? (p640 ? 44 : 22) : (p640 ? 16 : 8)) * h
             if B <= A { Ha = max((2 * H * B + A) / (2 * A), 1); Y0 = (H - Ha) / 2 }
             else { Wa = max((2 * places * A + B) / (2 * B), 1); X0 = (places - Wa) / 2 }
         }
         let rows = (0..<h).map { y in (0..<w).map { x in comps(Int(screen.colour(x, y)) & 0xFFF) } }
         let size = ["hgr": 8192, "hgrbw": 8192, "dhr": 16384, "dhrbw": 16384, "lores": 1024, "dlores": 2048,
-                    "psbw": 576, "psgs": 1716][kind.rawValue]!
+                    "psbw": 576, "psgs": 1716, "pspanel": 7 * 20020][kind.rawValue]!
         var out = [UInt8](repeating: 0, count: size)
         var err = [[Int]](repeating: [Int](repeating: 0, count: places + 2), count: nch)
         for y in 0..<H {
@@ -115,6 +120,11 @@ public enum AppleIISave {
             }
             for ch in 0..<nch { nxt[ch][0] = 0; nxt[ch][places + 1] = 0 }
             err = nxt
+            if panel {
+                // A plane for each colour code (1 blue ... 7 black), 55 bytes a row.
+                for (i, d) in dots.enumerated() where d > 16 { out[(d - 17) * 20020 + y * 55 + (i >> 3)] |= UInt8(0x80 >> (i & 7)) }
+                continue
+            }
             if ps {
                 // 11 bytes a row, the leftmost dot in the top bit; a set bit is ink. Black &
                 // white has one plane (black where the dot is dark); colour has three, 572
@@ -146,6 +156,33 @@ public enum AppleIISave {
                 else { out[row + g / 2 + (g & 1 != 0 ? 8192 : 0)] = UInt8(byte) }
             }
         }
-        return out
+        return panel ? panelFile(out) : out
+    }
+
+    /// A Print Shop IIgs full panel from its seven planes: a byte with bit k for each colour
+    /// code k that has dots (none: an empty black plane), then those planes as one PackBits
+    /// stream, as Print Shop IIgs writes them: runs of 3 bytes or more (over 128: $80 and a
+    /// 16-bit count), else bytes as they are, up to 128, until three alike begin.
+    static func panelFile(_ planes: [UInt8]) -> [UInt8] {
+        let plane = 20020
+        var used = (1...7).filter { k in planes[(k - 1) * plane..<k * plane].contains { $0 != 0 } }
+        if used.isEmpty { used = [7] }
+        let d = used.flatMap { planes[($0 - 1) * plane..<$0 * plane] }
+        var o: [UInt8] = [UInt8(used.reduce(0) { $0 | 1 << $1 })]
+        var i = 0
+        while i < d.count {
+            var n = 1
+            while i + n < d.count && n < 0xFFFF && d[i + n] == d[i] { n += 1 }
+            if n >= 3 {
+                o += n > 128 ? [0x80, UInt8(n & 255), UInt8(n >> 8), d[i]] : [UInt8(257 - n), d[i]]
+                i += n
+                continue
+            }
+            var j = i
+            while j < d.count && j - i < 128 && !(j + 2 < d.count && d[j] == d[j + 1] && d[j] == d[j + 2]) { j += 1 }
+            o.append(UInt8(j - i - 1)); o += d[i..<j]
+            i = j
+        }
+        return o
     }
 }

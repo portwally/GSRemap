@@ -135,7 +135,8 @@ II HiRes, Double HiRes (colour or black & white), LoRes and Double LoRes screens
 packed, dithered in the Apple II colours (error diffusion, a pattern or none; filling the
 screen or keeping the picture's proportions); Print Shop graphics, 88 x 52 dots in black &
 white for the Apple II's Print Shop ($06, $5800) or in the eight colours of Print Shop IIgs
-($F8, $C323), dithered the same way. Also JPEG and HEIC (written by macOS), Mac icons
+($F8, $C323), dithered the same way, and Print Shop IIgs full panels, 440 x 364 dots in those
+eight colours ($F8, $C324, packed as Print Shop IIgs packs them). Also JPEG and HEIC (written by macOS), Mac icons
 (.icns, every size from 16 to 1024 pixels), and pictures for other computers: Amiga IFF ILBM
 (every colour kept exactly, 24-bit when there are more than 256), Atari ST Degas (.PI1, .PI2)
 and Neochrome (320 mode, or 640 mode with four colours), Degas Elite (.PC1, .PC2, packed),
