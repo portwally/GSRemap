@@ -94,6 +94,34 @@ final class SaveTests: XCTestCase {
         XCTAssertEqual(suffixes, ["#065800", "#F8C323", "#F8C324"])
     }
 
+    /// A 640 mode picture already in the standard 640 colours saves as the desktop background
+    /// pixel for pixel, inside an INIT whose lengths agree and whose message unpacks whole.
+    func testDesktopBackgroundINIT() throws {
+        var s = ScreenImage(width: 640, height: 200, is640: true)
+        let std: [UInt16] = [0x000, 0xF00, 0x0F0, 0xFFF, 0x000, 0x00F, 0xFF0, 0xFFF]
+        s.palettes = [std + std]
+        s.scbs = [UInt8](repeating: 0x80, count: 200)
+        for y in 0..<200 { for x in 0..<640 { s.pixels[y * 640 + x] = UInt8([8, 12, 0, 4][x & 3] + (x / 3 + y) % 4) } }
+        let pixels = AppleIISave.encode(s, .desk)
+        XCTAssertEqual(pixels.count, 32000)
+        for (x, y) in [(0, 0), (1, 0), (2, 5), (3, 7), (639, 199), (320, 100)] {
+            let v = Int(pixels[y * 160 + x / 4]) >> (6 - 2 * (x & 3)) & 3
+            XCTAssertEqual(v, (x / 3 + y) % 4, "pixel \(x), \(y)")
+        }
+        let f = DesktopINIT.file(pixels)
+        func l(_ o: Int) -> Int { (0..<4).reduce(0) { $0 | Int(f[o + $1]) << (8 * $1) } }
+        XCTAssertEqual(l(0), f.count)
+        XCTAssertEqual(l(0x38), l(8))
+        XCTAssertEqual(f.count, 0x3C + l(0x38) + 1)
+        XCTAssertEqual(f.last, 0)
+        let start = DesktopINIT.template.count
+        let n = Int(f[start - 2]) | Int(f[start - 1]) << 8
+        XCTAssertEqual(start + n + 1, f.count)
+        XCTAssertLessThanOrEqual(n, 0x7F00)
+        XCTAssertEqual(PackBytes.unpack(Array(f[start..<(start + n)])), [UInt8](repeating: 0xDD, count: 6) + [1, 0] + pixels)
+        XCTAssertEqual(FormatRegistry.saveFormats.first { $0.id == "deskbg" }?.suffix, "#B70000")
+    }
+
     /// A picture in the eight colours, 440 x 364, saves as a full panel dot for dot and
     /// loads back in those colours; all white paper keeps one (empty) black plane.
     func testPrintShopPanelRoundTrip() throws {

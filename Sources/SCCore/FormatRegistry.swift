@@ -259,6 +259,10 @@ public enum FormatRegistry {
         appleII("psbw", "Print Shop B & W graphic", .psbw, packed: false),
         appleII("psgs", "Print Shop IIgs color graphic", .psgs, packed: false),
         appleII("pspanel", "Print Shop IIgs full panel", .pspanel, packed: false),
+        SaveFormat(id: "deskbg", name: "Desktop background INIT, standard colors", suffix: "#B70000", options: .appleII) { screen, url, options in
+            let pixels = AppleIISave.encode(screen, .desk, dither: options.appleIIDither, fit: options.appleIIKeepProportions)
+            try Data(DesktopINIT.file(pixels)).write(to: url)
+        },
         raw("iff", "Amiga IFF (FORM ILBM)", ".iff") { OtherSaves.amigaIFF($0) },
         raw("pi1", "Atari ST Degas, 320 mode (.PI1)", ".pi1") { try OtherSaves.degas($0, medium: false) },
         raw("pi2", "Atari ST Degas, 640 mode (.PI2)", ".pi2") { try OtherSaves.degas($0, medium: true) },

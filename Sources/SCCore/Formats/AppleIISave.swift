@@ -5,13 +5,19 @@ import Foundation
 /// (colour or black & white), LoRes and Double LoRes, plain or packed with PackBytes, and
 /// Print Shop graphics (88 x 52 on white paper: black & white for the Apple II's Print Shop,
 /// 8 colours for Print Shop IIgs), and Print Shop IIgs full panels (440 x 364, packed as
-/// Print Shop IIgs packs them; MegaconvertGS's src/PanelSave.s).
+/// Print Shop IIgs packs them; MegaconvertGS's src/PanelSave.s), and the desktop background
+/// in the standard 640 mode colours (640 x 200, each column with its own four; src/DeskSave.s).
 public enum AppleIISave {
-    public enum Kind: String { case hgr, hgrbw, dhr, dhrbw, lores, dlores, psbw, psgs, pspanel }
+    public enum Kind: String { case hgr, hgrbw, dhr, dhrbw, lores, dlores, psbw, psgs, pspanel, desk }
 
     /// The 16 Apple II colours, then (16-23) Print Shop IIgs's eight in its own order
     /// (yellow 4, magenta 2, cyan 1): white, blue, red, purple, yellow, green, orange, black.
-    static let palette = AppleIIFormats.palette + [0xFFF, 0x00F, 0xD00, 0x72C, 0xFF0, 0x0E0, 0xF70, 0x000]
+    /// 24, 25: the standard 640 colours' red and green, for the desktop.
+    static let palette = AppleIIFormats.palette + [0xFFF, 0x00F, 0xD00, 0x72C, 0xFF0, 0x0E0, 0xF70, 0x000, 0xF00, 0x0F0]
+    /// The desktop's columns: even ones black, red, green, white; odd ones black, blue,
+    /// yellow, white (the standard 640 colour table); and each colour's number among its four.
+    static let deskCandidates = [[23, 24, 25, 16], [23, 17, 20, 16]]
+    static let deskValue = [16: 3, 17: 1, 20: 2, 23: 0, 24: 1, 25: 2]
     static let hiResCandidates = [0, 15, 9, 6, 12, 3]
     static let toLoRes = [0, 1, 8, 9, 4, 5, 12, 13, 2, 3, 10, 11, 6, 7, 14, 15]
     static let bayer = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5]
@@ -43,11 +49,12 @@ public enum AppleIISave {
     public static func encode(_ screen: ScreenImage, _ kind: Kind, dither: Int = 0, fit: Bool = false) -> [UInt8] {
         let w = screen.width, h = screen.height
         let places = ["hgr": 140, "hgrbw": 280, "dhr": 140, "dhrbw": 560, "lores": 40, "dlores": 80,
-                      "psbw": 88, "psgs": 88, "pspanel": 440][kind.rawValue]!
+                      "psbw": 88, "psgs": 88, "pspanel": 440, "desk": 640][kind.rawValue]!
         let lo = kind == .lores || kind == .dlores
         let panel = kind == .pspanel
         let ps = kind == .psbw || kind == .psgs || panel
-        let H = lo ? 48 : panel ? 364 : ps ? 52 : 192
+        let desk = kind == .desk
+        let H = lo ? 48 : panel ? 364 : ps ? 52 : desk ? 200 : 192
         let bw = kind == .hgrbw || kind == .dhrbw || kind == .psbw
         let top = bw ? 2550 : 255, nch = bw ? 1 : 3
         var Wa = places, Ha = H, X0 = 0, Y0 = 0
@@ -60,7 +67,7 @@ public enum AppleIISave {
         }
         let rows = (0..<h).map { y in (0..<w).map { x in comps(Int(screen.colour(x, y)) & 0xFFF) } }
         let size = ["hgr": 8192, "hgrbw": 8192, "dhr": 16384, "dhrbw": 16384, "lores": 1024, "dlores": 2048,
-                    "psbw": 576, "psgs": 1716, "pspanel": 7 * 20020][kind.rawValue]!
+                    "psbw": 576, "psgs": 1716, "pspanel": 7 * 20020, "desk": 32000][kind.rawValue]!
         var out = [UInt8](repeating: 0, count: size)
         var err = [[Int]](repeating: [Int](repeating: 0, count: places + 2), count: nch)
         for y in 0..<H {
@@ -90,7 +97,7 @@ public enum AppleIISave {
             for (i, c) in vals.enumerated() {
                 if !inside[i] {
                     for ch in 0..<nch { nxt[ch][i + 1] = 0; carry[ch] = 0 }
-                    dots += ps ? [bw ? 1 : 16] : bw || lo ? [0] : kind == .hgr ? [0, 0] : [0, 0, 0, 0]
+                    dots += ps ? [bw ? 1 : 16] : desk ? [16 | i & 1] : bw || lo ? [0] : kind == .hgr ? [0, 0] : [0, 0, 0, 0]
                     continue
                 }
                 let pat = dither == 1 ? (2 * bayer[(y & 3) * 4 + (i & 3)] - 15) * (bw ? 80 : 5) : 0
@@ -101,10 +108,11 @@ public enum AppleIISave {
                     let on = v[0] >= 1275
                     p = [on ? 2550 : 0]; dots.append(on ? 1 : 0)
                 } else {
-                    let cands = kind == .hgr ? [0, 15, dotColour[2 * i], dotColour[2 * i + 1]] : ps ? Array(16..<24) : Array(0..<16)
+                    let cands = kind == .hgr ? [0, 15, dotColour[2 * i], dotColour[2 * i + 1]]
+                        : desk ? deskCandidates[i & 1] : ps ? Array(16..<24) : Array(0..<16)
                     let k = near(v, cands)
                     p = comps(Int(palette[cands[k]]))
-                    if lo || ps { dots.append(cands[k]) }
+                    if lo || ps || desk { dots.append(cands[k]) }
                     else if kind == .hgr { dots += [[0, 0], [1, 1], [1, 0], [0, 1]][k] }
                     else { let n = cands[k]; dots += [n >> 3 & 1, n >> 2 & 1, n >> 1 & 1, n & 1] }
                 }
@@ -120,6 +128,11 @@ public enum AppleIISave {
             }
             for ch in 0..<nch { nxt[ch][0] = 0; nxt[ch][places + 1] = 0 }
             err = nxt
+            if desk {
+                // 640 mode: four places a byte, the first in bits 7-6.
+                for (i, d) in dots.enumerated() { out[y * 160 + (i >> 2)] |= UInt8(deskValue[d]! << (6 - 2 * (i & 3))) }
+                continue
+            }
             if panel {
                 // A plane for each colour code (1 blue ... 7 black), 55 bytes a row.
                 for (i, d) in dots.enumerated() where d > 16 { out[(d - 17) * 20020 + y * 55 + (i >> 3)] |= UInt8(0x80 >> (i & 7)) }
@@ -184,5 +197,49 @@ public enum AppleIISave {
             i = j
         }
         return o
+    }
+}
+
+
+/// The desktop background image INIT (ProDOS type $B7): MegaconvertGS's own (its
+/// src/SaveOpts.s SaveDesk), a one-segment OMF load file whose code, run from the
+/// SYSTEM.SETUP folder at start-up, unpacks the desktop message after it and gives it to
+/// the Message Center as the desktop (as SuperConvert's does). The file is that INIT as
+/// MegaconvertGS writes it (241 bytes: the OMF header, the LCONST record's start and the
+/// code, ending in the packed message's length), then the message packed with PackBytes,
+/// then END. The message: 4 + 2 bytes of $DD, $0001, then 200 lines of 160 bytes.
+public enum DesktopINIT {
+    static let template: [UInt8] = [
+        0x8F, 0x7B, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x52, 0x7B, 0x00, 0x00, 0x00, 0x00, 0x04, 0x02,
+        0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+        0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x2C, 0x00, 0x37, 0x00, 0x00, 0x00, 0x00, 0x00,
+        0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xF2, 0x52, 0x7B, 0x00, 0x00, 0x8B, 0x0B, 0x4B, 0xAB,
+        0xA8, 0x48, 0x48, 0xF4, 0x00, 0x00, 0xF4, 0x08, 0x7D, 0x5A, 0xF4, 0x00, 0xC0, 0xF4, 0x00, 0x00,
+        0xF4, 0x00, 0x00, 0xA2, 0x02, 0x09, 0x22, 0x00, 0x00, 0xE1, 0xA8, 0x62, 0x87, 0x00, 0xFA, 0x68,
+        0x9D, 0x00, 0x00, 0x68, 0x9D, 0x02, 0x00, 0x98, 0xB0, 0x78, 0x48, 0x48, 0x3B, 0x5B, 0xBD, 0x00,
+        0x00, 0x85, 0x01, 0xBD, 0x02, 0x00, 0x85, 0x03, 0xA7, 0x01, 0x9D, 0x04, 0x00, 0xA0, 0x02, 0x00,
+        0xB7, 0x01, 0x9D, 0x06, 0x00, 0x68, 0x68, 0x48, 0x8B, 0x8B, 0x68, 0x29, 0xFF, 0x00, 0x48, 0x62,
+        0x5F, 0x00, 0xBD, 0x0A, 0x00, 0x48, 0x8B, 0x8B, 0x68, 0x29, 0xFF, 0x00, 0x48, 0x62, 0x49, 0x00,
+        0x8B, 0x8B, 0x68, 0x29, 0xFF, 0x00, 0x48, 0x62, 0x43, 0x00, 0xA2, 0x03, 0x27, 0x22, 0x00, 0x00,
+        0xE1, 0x68, 0x62, 0x30, 0x00, 0xFA, 0xF4, 0x01, 0x00, 0xF4, 0x02, 0x00, 0xBD, 0x02, 0x00, 0x48,
+        0xBD, 0x00, 0x00, 0x48, 0xA2, 0x01, 0x15, 0x22, 0x00, 0x00, 0xE1, 0x62, 0x17, 0x00, 0xFA, 0xBD,
+        0x02, 0x00, 0x48, 0xBD, 0x00, 0x00, 0x48, 0xA2, 0x02, 0x10, 0x22, 0x00, 0x00, 0xE1, 0xA9, 0x00,
+        0x00, 0x18, 0x2B, 0xAB, 0x6B, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x08, 0x7D, 0x9D,
+        0x7A
+    ]
+
+    /// The INIT for these 32000 bytes of 640 mode (or 320 mode) pixels.
+    public static func file(_ pixels: [UInt8]) -> [UInt8] {
+        precondition(pixels.count == 32000)
+        let packed = PackBytes.pack([UInt8](repeating: 0xDD, count: 6) + [1, 0] + pixels)
+        var f = template + packed + [0]
+        func put32(_ at: Int, _ v: Int) { for k in 0..<4 { f[at + k] = UInt8(v >> (8 * k) & 255) } }
+        let code = template.count - 0x3C
+        f[template.count - 2] = UInt8(packed.count & 255)       // (the INIT reads it)
+        f[template.count - 1] = UInt8(packed.count >> 8)
+        put32(0x38, code + packed.count)                       // the LCONST's count,
+        put32(8, code + packed.count)                          // the segment's LENGTH
+        put32(0, f.count)                                      // and BYTECNT
+        return f
     }
 }
