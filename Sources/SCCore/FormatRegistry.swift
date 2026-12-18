@@ -109,6 +109,7 @@ public enum FormatRegistry {
             trueColor("ceyes", "ComputerEyes GS raw data file") { try IIgsFormats.loadComputerEyes($0) },
             screen("3200", "\"3200 color\" uncompressed picture") { try SHRFormats.load3200($0) },
             screen("3200c", "\"3200 color\" compressed picture") { try IIgsFormats.load3200Compressed($0) },
+            trueColor("pspanel", "Print Shop IIgs full panel") { try IIgsFormats.loadPrintShopPanel($0) },
         ]),
         LoadCategory(id: "st", name: "Atari ST", formats: [
             screenOrMono("degas", "Degas (.PI1, .PI2, .PI3)") { try AtariFormats.loadDegas($0) },

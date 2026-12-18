@@ -34,6 +34,11 @@ def adapt(t):
                   "Also NAME.BIN with NAME.AUX, and bmp2dhr’s .DHM masks.")
     t = t.replace("Loaded as it is; an Apple Preferred picture larger than the screen or with 3200 colors as a true color one.",
                   "Loaded as it is, at its whole size; an Apple Preferred picture with 3200 colors keeps a color table for every line.")
+    t = t.replace("Loaded as it is, with every line’s palette, which View full screen shows.",
+                  "Loaded as it is: a 320 x 200 screen image with a palette for every line, which the full "
+                  "screen view shows and the \"3200 color\", DreamGrafix and Apple Preferred saves keep.")
+    t = t.replace("Loaded as a 440 x 364 true color picture in the colors of Print Shop IIgs graphics.",
+                  f"It becomes a 440 x 364 true color picture in the colors of Print Shop IIgs graphics, {THEN}.")
     return t.strip()
 
 MODERN = "Read by macOS, every kind it knows. It becomes a true color picture, " + THEN + "."

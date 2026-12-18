@@ -170,6 +170,7 @@ two accepted file types, size range, auxtype range, loader address, help label p
 |---|---|---|
 | Print Shop B&W | 05/8767 | 572 bytes = 52 rows x 11 bytes, high bit first, 1 = ink |
 | Print Shop IIgs | 05/87B4 | three 572-byte planes: yellow, magenta, cyan. Index `Y<<2\|M<<1\|C` → default-palette colours `F 4 7 3 9 A 6 0` (table 05/88E9) |
+| Print Shop IIgs full panel | (not in SuperConvert) | $F8/$C324: byte 0 = planes present (bit k = colour code k), then the planes (55 x 364 each, ascending) as one PackBits stream; $80 = 16-bit count + byte; overlapping codes ORed |
 | GRAPHIC.CGT0-7 | 05/8AC8 | several 1716-byte colour graphics, names after them |
 | ThunderScan | 05/6154 | 256-byte header: width word at $0F, height-1 word at $1E, bit 0 of $0A = 640-shaped pixels; rows of 4-bit greys |
 | DreamGrafix | 05/6EF6, 05/6DB9 | LZW (07/0000): 9–12 bit codes, low bit first, clear $100, end $101. Unpacks to a $C1 screen (32768) or 32000 pixels + 200 colour tables |

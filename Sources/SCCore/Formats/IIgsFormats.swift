@@ -151,6 +151,43 @@ public enum IIgsFormats {
         return printShopGraphic(d, at: 0, colour: true)
     }
 
+    /// A Print Shop IIgs full panel ($F8, aux type $C324, as on the Graphics Library disks'
+    /// FULL.PANEL folders): 440 x 364 dots. Byte 0 says which colour planes follow (bit k:
+    /// the graphic's colour code k, yellow 4 + magenta 2 + cyan 1), then the planes, from
+    /// bit 1 up, each 364 rows of 55 bytes, packed as one stream with PackBits whose $80
+    /// packet is a 16-bit count and the byte to repeat. Where planes overlap the codes
+    /// combine, as the inks print. A true colour picture in the standard 320 mode colours.
+    public static func loadPrintShopPanel(_ d: [UInt8]) throws -> TrueColorImage {
+        let codes = (1..<8).filter { d.count > 1 && d[0] >> UInt8($0) & 1 != 0 }
+        guard !codes.isEmpty, d[0] & 1 == 0 else { throw FormatError.notThisFormat("a Print Shop IIgs full panel") }
+        let planeSize = 55 * 364
+        var bits = [UInt8](), i = 1
+        bits.reserveCapacity(planeSize * codes.count)
+        while i < d.count && bits.count < planeSize * codes.count {
+            let n = Int(d[i]); i += 1
+            if n < 128 {
+                bits += d[i..<min(i + n + 1, d.count)]; i += n + 1
+            } else if n > 128 {
+                if i < d.count { bits += repeatElement(d[i], count: 257 - n) }; i += 1
+            } else {
+                if i + 2 < d.count { bits += repeatElement(d[i + 2], count: Int(d[i]) | Int(d[i + 1]) << 8) }; i += 3
+            }
+        }
+        if bits.count < planeSize * codes.count { bits += [UInt8](repeating: 0, count: planeSize * codes.count - bits.count) }
+        var image = TrueColorImage(width: 440, height: 364)
+        let colours = printShopColours.map { ColorMath.rgb8(ScreenImage.standard320[Int($0)]) }
+        for y in 0..<364 {
+            for x in 0..<440 {
+                let mask = UInt8(0x80) >> UInt8(x & 7)
+                var code = 0
+                for (n, k) in codes.enumerated() where bits[n * planeSize + y * 55 + x / 8] & mask != 0 { code |= k }
+                let c = colours[code]
+                image.setPixel(x, y, c.0, c.1, c.2)
+            }
+        }
+        return image
+    }
+
     /// GRAPHIC.CGT0-7 from the Print Shop IIgs disk: several colour graphics, names at the end.
     public static func loadPrintShopLibrary(_ d: [UInt8]) throws -> LoadedImage {
         let count = d.count / 1716

@@ -98,6 +98,33 @@ final class FormatTests: XCTestCase {
         XCTAssertEqual(Array(c.pixels[0..<4]), [9, 6, 4, 15])   // yellow, orange, blue, white
     }
 
+    /// A full panel: planes for blue (1), orange (6) and black (7), as AWARD has; PackBits
+    /// with a literal, a run and a $80 long run that cross row ends; overlaps ORed.
+    func testPrintShopPanel() throws {
+        let plane = 55 * 364
+        var file: [UInt8] = [0xC2]
+        file += [1, 0x80, 0xC0]                          // blue: dots 0, 8 and 9
+        file += [0x80] + [UInt8((plane - 2) & 255), UInt8((plane - 2) >> 8), 0]
+        file += [254, 0xFF]                             // orange: 257 - 254 = 3 bytes of all dots
+        file += [0x80] + [UInt8((plane - 3) & 255), UInt8((plane - 3) >> 8), 0]
+        file += [0x80, 1, 0, 0x01]                       // black: dot 7 alone
+        file += [0x80] + [UInt8((plane - 1) & 255), UInt8((plane - 1) >> 8), 0]
+        let t = try IIgsFormats.loadPrintShopPanel(file)
+        XCTAssertEqual(t.width, 440)
+        XCTAssertEqual(t.height, 364)
+        func rgb(_ x: Int, _ y: Int) -> [UInt8] { let p = t.pixel(x, y); return [p.r, p.g, p.b] }
+        XCTAssertEqual(rgb(0, 0), [0, 0, 0])             // blue over orange: 1 | 6 = 7, black
+        XCTAssertEqual(rgb(1, 0), [0xFF, 0x77, 0x00])    // orange
+        XCTAssertEqual(rgb(7, 0), [0, 0, 0])             // orange and black
+        XCTAssertEqual(rgb(9, 0), [0, 0, 0])             // blue over orange again
+        XCTAssertEqual(rgb(24, 0), [0xFF, 0xFF, 0xFF])   // white paper
+        XCTAssertEqual(rgb(0, 1), [0xFF, 0xFF, 0xFF])
+        let blueOnly = try IIgsFormats.loadPrintShopPanel([0x02, 0x80, 0x34, 0x4E, 0x80])
+        XCTAssertEqual(blueOnly.pixel(0, 363).b, 0xFF)   // (a long run over the whole plane)
+        XCTAssertEqual(blueOnly.pixel(1, 363).r, 0xFF)
+        XCTAssertThrowsError(try IIgsFormats.loadPrintShopPanel([0x00, 0, 0]))
+    }
+
     func testIconFile() throws {
         var file = [UInt8](repeating: 0, count: 26)
         file[4] = 1
