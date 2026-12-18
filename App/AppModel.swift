@@ -322,6 +322,8 @@ final class AppModel: ObservableObject {
             }
             iconFileTypeText = String(format: "%02X", saveOptions.iconFileType)
             iconAuxTypeText = String(format: "%04X", saveOptions.iconAuxType)
+            // The desktop background starts with the whole 640 x 200 screen each time.
+            if format.id == "deskbg" { saveOptions.appleIIKeepProportions = false }
             overlay = .saveOptions
         }
     }

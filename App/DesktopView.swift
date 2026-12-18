@@ -352,7 +352,7 @@ struct DesktopView: View {
                     GSRadio(title: "Pattern", selected: model.saveOptions.appleIIDither == 1) { model.saveOptions.appleIIDither = 1 }
                     GSRadio(title: "None", selected: model.saveOptions.appleIIDither == 2) { model.saveOptions.appleIIDither = 2 }
                     Text("Size:").font(GS.font).foregroundColor(.black)
-                    GSRadio(title: format.id.hasPrefix("ps") ? "Fill the graphic" : "Fill the whole screen",
+                    GSRadio(title: format.id.hasPrefix("ps") ? "Fill the graphic" : format.id == "deskbg" ? "640 x 200" : "Fill the whole screen",
                             selected: !model.saveOptions.appleIIKeepProportions) {
                         model.saveOptions.appleIIKeepProportions = false
                     }

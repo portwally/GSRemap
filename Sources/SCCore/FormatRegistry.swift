@@ -259,7 +259,7 @@ public enum FormatRegistry {
         appleII("psbw", "Print Shop B & W graphic", .psbw, packed: false),
         appleII("psgs", "Print Shop IIgs color graphic", .psgs, packed: false),
         appleII("pspanel", "Print Shop IIgs full panel", .pspanel, packed: false),
-        SaveFormat(id: "deskbg", name: "Desktop background INIT, standard colors", suffix: "#B70000", options: .appleII) { screen, url, options in
+        SaveFormat(id: "deskbg", name: "Desktop INIT, standard colors", suffix: "#B70000", options: .appleII) { screen, url, options in
             let pixels = AppleIISave.encode(screen, .desk, dither: options.appleIIDither, fit: options.appleIIKeepProportions)
             try Data(DesktopINIT.file(pixels)).write(to: url)
         },
